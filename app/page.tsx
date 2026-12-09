@@ -432,7 +432,7 @@ function AssetsExplorer() {
       for (const file of valid) {
         if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} ultrapassa o limite de 50 MB.`);
         const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-        const contentType = file.type || (extension === "ppl" ? "application/octet-stream" : extension === "png" ? "image/png" : "image/jpeg");
+        const contentType = extension === "ppl" ? "application/octet-stream" : (file.type || (extension === "png" ? "image/png" : "image/jpeg"));
         const objectPath = `${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await bucket.upload(objectPath, file, { contentType, cacheControl: "3600", upsert: false });
         if (uploadError) throw uploadError;
