@@ -1,10 +1,10 @@
- "use client";
+"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Bookmark, ChevronRight,
-  CircleUserRound, Crosshair, Database, ExternalLink, Gamepad2,
-  Home, Image, Map, Menu, Search, Shirt, Sparkles, Users, Video, X
+  CircleUserRound, Crosshair, Database, Gamepad2, Home, Image, Map,
+  Search, Shirt, ShoppingBag, Sparkles, Users, Video, RefreshCw
 } from "lucide-react";
 
 type Section = {
@@ -17,6 +17,7 @@ type Section = {
 const sections: Section[] = [
   { name: "Armas", description: "Arsenal e equipamentos", icon: Crosshair, color: "orange" },
   { name: "Skins", description: "Cosméticos e conjuntos", icon: Shirt, color: "pink" },
+  { name: "Loja", description: "Ofertas atuais do Fortnite", icon: ShoppingBag, color: "gold" },
   { name: "Estatísticas", description: "Desempenho da temporada", icon: Activity, color: "blue" },
   { name: "Assets", description: "Biblioteca de recursos", icon: Image, color: "violet" },
   { name: "Lorebook", description: "História do Fortnite", icon: BookOpen, color: "gold" },
@@ -29,6 +30,149 @@ const initialNews = [
   { tag: "FORTNITE", title: "Novidades oficiais aparecerão aqui", detail: "Conecte uma fonte de notícias para preencher esta área automaticamente.", time: "DEMO" },
   { tag: "NITE.NRDR", title: "Espaço para suas publicações", detail: "Publicações adicionadas pelo painel administrativo também serão exibidas aqui.", time: "ADMIN" }
 ];
+
+type Cosmetic = {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  typeValue: string;
+  rarity: string;
+  rarityValue: string;
+  image: string | null;
+  added: string | null;
+  set: string | null;
+};
+
+type ShopOffer = {
+  id: string;
+  name: string;
+  image: string | null;
+  price: number | null;
+  regularPrice: number | null;
+  items: { id: string; name: string; type: string; rarity: string }[];
+  layout: string;
+};
+
+function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
+  const [items, setItems] = useState<(Cosmetic | ShopOffer)[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+
+  const isShop = mode === "Loja";
+
+  async function loadData() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(isShop ? "/api/fortnite/shop" : "/api/fortnite/cosmetics", {
+        cache: "no-store"
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error || "Não foi possível carregar os dados.");
+      setItems(Array.isArray(payload.data) ? payload.data : []);
+      setUpdatedAt(payload.updatedAt ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro inesperado ao carregar os dados.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadData();
+  }, [mode]);
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return items;
+    return items.filter((item) => {
+      if ("items" in item) {
+        return [item.name, item.layout, ...item.items.map((part) => part.name)]
+          .join(" ").toLocaleLowerCase("pt-BR").includes(term);
+      }
+      return [item.name, item.description, item.type, item.rarity, item.set]
+        .filter(Boolean).join(" ").toLocaleLowerCase("pt-BR").includes(term);
+    });
+  }, [items, query]);
+
+  return (
+    <section className="explorer-page">
+      <div className="explorer-heading">
+        <div>
+          <span className="section-kicker">FORTNITE DATABASE / {isShop ? "ITEM SHOP" : "COSMÉTICOS"}</span>
+          <h1>{isShop ? "Loja de Itens" : "Cosméticos novos"}</h1>
+          <p>{isShop
+            ? "Confira as ofertas disponíveis na rotação atual."
+            : "Veja os cosméticos adicionados recentemente ao Fortnite."}</p>
+        </div>
+        <button className="refresh-button" onClick={() => void loadData()} disabled={loading}>
+          <RefreshCw size={15} className={loading ? "spin" : ""}/> Atualizar
+        </button>
+      </div>
+
+      <div className="explorer-toolbar">
+        <label className="explorer-search">
+          <Search size={17}/>
+          <input value={query} onChange={(event) => setQuery(event.target.value)}
+            placeholder={isShop ? "Pesquisar ofertas..." : "Pesquisar cosméticos..."}/>
+        </label>
+        <span className="result-count">{loading ? "Carregando..." : `${filtered.length} resultados`}</span>
+      </div>
+
+      {error && <div className="api-message api-error"><strong>Não foi possível carregar.</strong><span>{error}</span><button onClick={() => void loadData()}>Tentar novamente</button></div>}
+      {loading && <div className="loading-grid">{Array.from({ length: 8 }).map((_, index) => <div className="skeleton-card" key={index}/>)}</div>}
+      {!loading && !error && filtered.length === 0 && (
+        <div className="api-message"><strong>Nenhum resultado encontrado.</strong><span>Tente outro termo de pesquisa.</span></div>
+      )}
+
+      {!loading && !error && (
+        <div className="cosmetic-grid">
+          {filtered.map((item) => {
+            if ("items" in item) {
+              return (
+                <article className="cosmetic-card shop-card" key={item.id}>
+                  <div className="cosmetic-art">
+                    {item.image ? <img src={item.image} alt={item.name} loading="lazy"/> : <div className="no-art">NITE.NRDR</div>}
+                    <span className="cosmetic-tag">{item.layout}</span>
+                  </div>
+                  <div className="cosmetic-info">
+                    <strong>{item.name}</strong>
+                    <div className="shop-card-bottom">
+                      <span>{item.items.length} {item.items.length === 1 ? "item" : "itens"}</span>
+                      {item.price !== null && <b>{item.price.toLocaleString("pt-BR")} <small>V-Bucks</small></b>}
+                    </div>
+                    <p>{item.items.slice(0, 3).map((part) => part.name).join(" • ")}</p>
+                  </div>
+                </article>
+              );
+            }
+            return (
+              <article className="cosmetic-card" key={item.id}>
+                <div className="cosmetic-art">
+                  {item.image ? <img src={item.image} alt={item.name} loading="lazy"/> : <div className="no-art">NITE.NRDR</div>}
+                  <span className={`rarity-tag rarity-${item.rarityValue}`}>{item.rarity}</span>
+                </div>
+                <div className="cosmetic-info">
+                  <strong>{item.name}</strong>
+                  <span>{item.type}{item.set ? ` · ${item.set}` : ""}</span>
+                  {item.description && <p>{item.description}</p>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="data-footnote">
+        <span>Dados fornecidos pela Fortnite-API.com.</span>
+        {updatedAt && <span>Atualização da fonte: {new Date(updatedAt).toLocaleString("pt-BR")}</span>}
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   const [active, setActive] = useState("Início");
@@ -45,6 +189,8 @@ export default function HomePage() {
   const navigate = (name: string) => {
     setActive(name);
     setQuery("");
+    setShowNotifications(false);
+    setShowProfile(false);
   };
 
   return (
@@ -63,10 +209,7 @@ export default function HomePage() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="status-dot"/>
-          <span>DATABASE • CONCEITO V1</span>
-        </div>
+        <div className="sidebar-bottom"><div className="status-dot"/><span>DATABASE • CONCEITO V1</span></div>
       </aside>
 
       <section className="main-area">
@@ -74,7 +217,7 @@ export default function HomePage() {
           <div className="mobile-brand">NITE<span>.NRDR</span></div>
           <label className="search-box">
             <Search size={18}/>
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Pesquisar armas, skins, jogadores..." />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Pesquisar categorias..."/>
             <kbd>⌘ K</kbd>
           </label>
           <div className="top-actions">
@@ -88,7 +231,9 @@ export default function HomePage() {
         </header>
 
         <div className="content">
-          {active === "Início" ? (
+          {active === "Skins" || active === "Loja" ? (
+            <DataExplorer mode={active}/>
+          ) : active === "Início" ? (
             <>
               <section className="hero">
                 <div className="hero-grid"/>
@@ -96,7 +241,7 @@ export default function HomePage() {
                   <div className="eyebrow"><Sparkles size={13}/> FORTNITE DATABASE</div>
                   <h1>Explore o universo<br/><span>Fortnite.</span></h1>
                   <p>Informações, estatísticas, história e conteúdos em um só lugar.</p>
-                  <button className="primary-button" onClick={() => navigate("Armas")}>Explorar banco de dados <ArrowUpRight size={16}/></button>
+                  <button className="primary-button" onClick={() => navigate("Skins")}>Explorar cosméticos <ArrowUpRight size={16}/></button>
                 </div>
                 <div className="hero-orb orb-one"/><div className="hero-orb orb-two"/>
                 <div className="hero-season">NITE<span>.NRDR</span><small>SEASON HUB</small></div>
@@ -107,7 +252,6 @@ export default function HomePage() {
                 <div><span className="section-kicker">NAVEGAÇÃO</span><h2>Explore</h2></div>
                 <span className="muted">{sections.length} categorias</span>
               </div>
-
               {query && <div className="search-status">Resultados para <strong>“{query}”</strong></div>}
               <div className="category-grid">
                 {filtered.map(({ name, description, icon: Icon, color }) => (
@@ -154,8 +298,8 @@ export default function HomePage() {
 
       <nav className="mobile-nav">
         <button className={active === "Início" ? "mobile-selected" : ""} onClick={() => navigate("Início")}><Home size={19}/><span>Home</span></button>
-        <button onClick={() => navigate("Armas")}><Crosshair size={19}/><span>Explorar</span></button>
-        <button onClick={() => navigate("Assets")}><Bookmark size={19}/><span>Salvos</span></button>
+        <button onClick={() => navigate("Skins")}><Shirt size={19}/><span>Skins</span></button>
+        <button onClick={() => navigate("Loja")}><ShoppingBag size={19}/><span>Loja</span></button>
         <button onClick={() => setShowProfile(!showProfile)}><CircleUserRound size={19}/><span>Perfil</span></button>
       </nav>
     </main>
