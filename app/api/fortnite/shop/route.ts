@@ -39,7 +39,7 @@ export async function GET() {
           allowedTypes.has(item?.type?.value)
         );
 
-        if (!safeItems.length && !entry?.bundle?.image) return null;
+        if (!safeItems.length || safeItems.length !== items.length) return null;
 
         const image =
           entry?.bundle?.image ||
