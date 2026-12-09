@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Bookmark, ChevronRight,
-  CircleUserRound, Crosshair, Database, Gamepad2, Home, Image, Map,
+  CircleUserRound, Crosshair, Database, Gamepad2, Newspaper, Home, Image, Map,
   Search, Shirt, ShoppingBag, Sparkles, Users, Video, RefreshCw,
   FileUp, FileImage, FileArchive, Download, Trash2, FolderOpen
 } from "lucide-react";
@@ -25,7 +25,8 @@ const sections: Section[] = [
   { name: "Lorebook", description: "História do Fortnite", icon: BookOpen, color: "gold" },
   { name: "Mapa", description: "Ilha e localizações", icon: Map, color: "green" },
   { name: "Perfis", description: "Jogadores e comunidade", icon: Users, color: "indigo" },
-  { name: "Criadores", description: "Canais favoritos do TikTok", icon: Video, color: "coral" }
+  { name: "Criadores", description: "Canais favoritos do TikTok", icon: Video, color: "coral" },
+  { name: "Notícias", description: "Atualizações e publicações", icon: Newspaper, color: "blue" }
 ];
 
 const initialNews = [
@@ -565,6 +566,92 @@ function AssetsExplorer() {
 }
 
 
+
+type NewsPost = { id:string; title:string; body:string; source_url:string|null; published:boolean; created_at:string; updated_at:string };
+
+function NewsExplorer() {
+  const supabase = useMemo(() => createClient(), []);
+  const [posts,setPosts] = useState<NewsPost[]>([]);
+  const [isAdmin,setIsAdmin] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [editingId,setEditingId] = useState<string|null>(null);
+  const [title,setTitle] = useState("");
+  const [body,setBody] = useState("");
+  const [sourceUrl,setSourceUrl] = useState("");
+  const [published,setPublished] = useState(false);
+
+  const loadPosts = useCallback(async () => {
+    setLoading(true); setError("");
+    const [userResult,postsResult] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from("news_posts").select("id,title,body,source_url,published,created_at,updated_at").order("created_at",{ascending:false})
+    ]);
+    setIsAdmin(userResult.data.user?.app_metadata?.role === "admin");
+    if(postsResult.error){setError("Não foi possível carregar as notícias. Tente novamente.");setPosts([]);}
+    else setPosts((postsResult.data ?? []) as NewsPost[]);
+    setLoading(false);
+  },[supabase]);
+  useEffect(()=>{void loadPosts();},[loadPosts]);
+
+  function resetEditor(){setEditingId(null);setTitle("");setBody("");setSourceUrl("");setPublished(false);}
+  function startEditing(post:NewsPost){
+    setEditingId(post.id);setTitle(post.title);setBody(post.body);setSourceUrl(post.source_url ?? "");setPublished(post.published);
+    setNotice("");setError("");window.scrollTo({top:0,behavior:"smooth"});
+  }
+  async function savePost(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!isAdmin || saving)return;
+    const cleanTitle=title.trim(),cleanBody=body.trim(),cleanSource=sourceUrl.trim();
+    if(!cleanTitle || !cleanBody){setError("Preencha o título e o conteúdo da notícia.");return;}
+    if(cleanSource){try{const parsed=new URL(cleanSource);if(parsed.protocol!=="https:")throw new Error();}catch{setError("A fonte precisa ser um endereço HTTPS válido.");return;}}
+    setSaving(true);setError("");setNotice("");
+    const payload={title:cleanTitle,body:cleanBody,source_url:cleanSource||null,published,updated_at:new Date().toISOString()};
+    const result=editingId ? await supabase.from("news_posts").update(payload).eq("id",editingId) : await supabase.from("news_posts").insert(payload);
+    if(result.error)setError("Não foi possível salvar. Confirme se sua conta possui acesso administrativo.");
+    else{setNotice(editingId?"Notícia atualizada.":published?"Notícia publicada.":"Rascunho salvo.");resetEditor();await loadPosts();}
+    setSaving(false);
+  }
+  async function deletePost(post:NewsPost){
+    if(!isAdmin || !window.confirm(`Excluir permanentemente "${post.title}"?`))return;
+    setError("");const {error:deleteError}=await supabase.from("news_posts").delete().eq("id",post.id);
+    if(deleteError){setError("Não foi possível excluir esta notícia.");return;}
+    if(editingId===post.id)resetEditor();setNotice("Notícia excluída.");await loadPosts();
+  }
+
+  return <section className="explorer-page news-page">
+    <div className="explorer-heading"><div><span className="section-kicker">NITE.NRDR / NEWSROOM</span><h1>Notícias</h1><p>Atualizações e publicações selecionadas para a comunidade Fortnite.</p></div>{!isAdmin && <a className="primary-button assets-login" href="/login"><CircleUserRound size={16}/> Acesso administrativo</a>}</div>
+    {isAdmin ? <form className="news-admin-form" onSubmit={savePost}>
+      <div className="creator-form-heading"><div><span className="section-kicker">PAINEL ADMINISTRATIVO</span><strong>{editingId?"Editar publicação":"Nova publicação"}</strong></div><span>Somente administrador</span></div>
+      <label>Título<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={150} placeholder="Título da notícia" required/></label>
+      <label>Conteúdo<textarea value={body} onChange={e=>setBody(e.target.value)} rows={7} maxLength={12000} placeholder="Escreva a notícia..." required/></label>
+      <label>Link da fonte (opcional)<input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://..."/></label>
+      <label className="news-publish-toggle"><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/><span><strong>Publicar agora</strong><small>Desmarcado: salvar como rascunho, visível apenas para você.</small></span></label>
+      <div className="news-form-actions"><button className="primary-button" type="submit" disabled={saving}>{saving?"Salvando...":editingId?"Salvar alterações":"Salvar notícia"} <ArrowUpRight size={15}/></button>{editingId && <button className="secondary-button" type="button" onClick={resetEditor}>Cancelar edição</button>}</div>
+    </form> : <div className="assets-access-note"><strong>Feed público</strong><span>As notícias publicadas ficam disponíveis para todos. Apenas a administração pode criar, editar ou excluir publicações.</span></div>}
+    {notice && <div className="assets-notice"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso">×</button></div>}
+    {error && <div className="api-message api-error"><strong>Não foi possível concluir</strong><span>{error}</span></div>}
+    <div className="assets-library-head"><div><span className="section-kicker">CENTRAL DE ATUALIZAÇÕES</span><h2>{isAdmin?"Publicações e rascunhos":"Últimas notícias"}</h2></div><span className="result-count">{posts.length} {posts.length===1?"publicação":"publicações"}</span></div>
+    {loading ? <div className="assets-empty"><RefreshCw size={24} className="spin"/><strong>Carregando notícias...</strong></div> : posts.length===0 ? <div className="assets-empty"><div className="assets-empty-icon"><Newspaper size={28}/></div><strong>Nenhuma notícia por enquanto</strong><p>As publicações aparecerão aqui assim que forem cadastradas pela administração.</p></div> : <div className="news-cards">
+      {posts.map(post=><article className="news-card" key={post.id}>
+        <div className="news-card-top"><span>{new Date(post.created_at).toLocaleDateString("pt-BR")}</span>{isAdmin && <span className={post.published?"news-status is-published":"news-status"}>{post.published?"PUBLICADA":"RASCUNHO"}</span>}</div>
+        <h3>{post.title}</h3><p className="news-card-body">{post.body}</p>
+        {post.source_url && <a className="news-source-link" href={post.source_url} target="_blank" rel="noopener noreferrer">Acessar fonte original <ArrowUpRight size={14}/></a>}
+        {isAdmin && <div className="news-card-actions"><button className="secondary-button" onClick={()=>startEditing(post)}>Editar</button><button className="danger-button" onClick={()=>void deletePost(post)}><Trash2 size={14}/> Excluir</button></div>}
+      </article>)}
+    </div>}
+    <div className="assets-local-note"><strong>Controle editorial:</strong> rascunhos ficam privados. Visitantes veem somente notícias publicadas; permissões de edição e exclusão são verificadas pelo banco de dados.</div>
+  </section>;
+}
+
+function NewsHomePreview({onOpen}:{onOpen:()=>void}){
+  const supabase=useMemo(()=>createClient(),[]);
+  const [posts,setPosts]=useState<NewsPost[]>([]);
+  useEffect(()=>{let active=true;void supabase.from("news_posts").select("id,title,body,source_url,published,created_at,updated_at").eq("published",true).order("created_at",{ascending:false}).limit(2).then(({data})=>{if(active)setPosts((data??[]) as NewsPost[]);});return()=>{active=false;};},[supabase]);
+  return <><div className="news-list">{posts.length?posts.map((post,index)=><article className="news-item" key={post.id}><div className={`news-mark mark-${index}`}><Database size={18}/></div><div className="news-copy"><span>NITE.NRDR · {new Date(post.created_at).toLocaleDateString("pt-BR")}</span><strong>{post.title}</strong><p>{post.body.slice(0,115)}{post.body.length>115?"…":""}</p></div><ArrowUpRight size={16} className="news-arrow"/></article>):<div className="news-home-empty">As próximas publicações aparecerão aqui.</div>}</div><button className="text-button news-home-link" onClick={onOpen}>Ver todas as notícias <ArrowUpRight size={15}/></button></>;
+}
+
 type CreatorLink = {
   id: string;
   title: string;
@@ -772,7 +859,7 @@ export default function HomePage() {
         <div className="content">
           {active === "Assets" ? (
             <AssetsExplorer/>
-          ) : active === "Criadores" ? (
+          ) : active === "Notícias" ? (\n            <NewsExplorer/>\n          ) : active === "Criadores" ? (
             <CreatorsExplorer/>
           ) : active === "Estatísticas" ? (
             <StatsExplorer/>
@@ -811,15 +898,8 @@ export default function HomePage() {
 
               <div className="lower-grid">
                 <section className="panel news-panel">
-                  <div className="panel-heading"><div><span className="section-kicker">ATUALIZAÇÕES</span><h2>Novidades</h2></div><span className="live-pill"><i/> HÍBRIDO</span></div>
-                  <div className="news-list">
-                    {initialNews.map((item, i) => <article className="news-item" key={item.tag}>
-                      <div className={`news-mark mark-${i}`}><Database size={18}/></div>
-                      <div className="news-copy"><span>{item.tag} · {item.time}</span><strong>{item.title}</strong><p>{item.detail}</p></div>
-                      <ArrowUpRight size={16} className="news-arrow"/>
-                    </article>)}
-                  </div>
-                  <p className="panel-footnote">Conteúdo demonstrativo. Integrações e publicações administrativas serão conectadas posteriormente.</p>
+                  <div className="panel-heading"><div><span className="section-kicker">ATUALIZAÇÕES</span><h2>Novidades</h2></div><span className="live-pill"><i/> AO VIVO</span></div>
+                  <NewsHomePreview onOpen={() => navigate("Notícias")}/>
                 </section>
                 <section className="panel creators-panel">
                   <div className="panel-heading"><div><span className="section-kicker">COMUNIDADE</span><h2>Criadores</h2></div><span className="creator-count">TIKTOK</span></div>
