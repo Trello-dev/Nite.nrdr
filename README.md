@@ -46,7 +46,8 @@ Saia e entre novamente para renovar as claims do token. A autorização usa `app
 ## Segurança
 
 - A navegação e a consulta da biblioteca são públicas; as operações administrativas são protegidas por RLS.
-- As tabelas têm RLS habilitado; `assets` permite leitura pública e escrita apenas para administradores.
+- As tabelas de conteúdo têm RLS habilitado. Visitantes recebem somente `SELECT`; não possuem privilégios de inserir, editar, excluir ou truncar conteúdo.
+- Notícias publicadas, links de criadores e metadados de Assets têm leitura pública. Notícias não publicadas ficam restritas ao administrador.
 - Favoritos são privados por usuário.
 - Apenas a conta com `app_metadata.role = 'admin'` pode gerenciar notícias, links de criadores e Assets.
 - O bucket público `nite-assets` permite download público, mas upload, substituição e exclusão exigem papel `admin`.
@@ -54,6 +55,6 @@ Saia e entre novamente para renovar as claims do token. A autorização usa `app
 
 ## Estado do produto
 
-**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, navegação pública e biblioteca de Assets ligada ao Supabase Storage com políticas RLS.
+**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, navegação pública, biblioteca compartilhada de Assets e diretório de Criadores com cadastro e remoção administrativos. As permissões públicas foram restringidas a leitura e verificadas no banco.
 
-**Pendente:** habilitar credenciais do Google OAuth, promover a conta proprietária a admin, implementar gerenciamento administrativo das demais áreas, conectar fontes reais de dados Fortnite e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
+**Pendente:** realizar o primeiro login Google, promover a conta proprietária a admin, concluir o teste do callback no endereço do Codeflow, implementar gerenciamento administrativo de notícias e demais áreas e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
