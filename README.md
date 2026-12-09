@@ -56,6 +56,6 @@ Saia e entre novamente para renovar as claims do token. A autorização usa `app
 
 ## Estado do produto
 
-**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, navegação pública, biblioteca compartilhada de Assets e diretório de Criadores com cadastro e remoção administrativos. As permissões públicas foram restringidas a leitura e verificadas no banco.
+**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, navegação pública, biblioteca compartilhada de Assets e diretório de Criadores com cadastro e remoção administrativos, e central de Notícias com rascunhos, publicação, edição e exclusão. As permissões públicas foram restringidas a leitura e verificadas no banco.
 
-**Pendente:** realizar o primeiro login Google, promover a conta proprietária a admin, concluir o teste do callback no endereço do Codeflow, implementar gerenciamento administrativo de notícias e demais áreas e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
+**Pendente:** realizar o primeiro login Google, promover a conta proprietária a admin, concluir o teste do callback no endereço do Codeflow, implementar as demais áreas e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
