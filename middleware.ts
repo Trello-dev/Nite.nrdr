@@ -24,20 +24,14 @@ export async function middleware(request: NextRequest) {
     }
   });
 
-  const { data, error } = await supabase.auth.getClaims();
-  const isLogin = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/auth/callback");
-  if ((error || !data?.claims) && !isLogin) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
-  }
+  const { data } = await supabase.auth.getClaims();
   if (data?.claims && request.nextUrl.pathname === "/login") {
     const home = request.nextUrl.clone();
     home.pathname = "/";
     home.search = "";
     return NextResponse.redirect(home);
   }
+  // O catálogo é público. Ações administrativas continuam protegidas por RLS no Supabase.
   return response;
 }
 
