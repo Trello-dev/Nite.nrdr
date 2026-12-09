@@ -82,3 +82,79 @@ create policy "favorites_delete_own" on public.user_favorites for delete to auth
 -- update auth.users
 -- set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
 -- where id = 'UUID_DO_ADMIN';
+
+
+-- Biblioteca pública de Assets: visitantes leem; apenas app_metadata.role = 'admin' gerencia.
+create table if not exists public.assets (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text not null default '',
+  category text not null default 'Outros'
+    check (category in ('Fundos', 'Ícones', 'Elementos', 'Modelos', 'Outros')),
+  file_name text not null,
+  file_ext text not null
+    check (lower(file_ext) in ('ppl', 'png', 'jpg', 'jpeg')),
+  object_path text not null unique,
+  content_type text not null,
+  file_size bigint not null default 0 check (file_size >= 0),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.assets enable row level security;
+grant select on public.assets to anon, authenticated;
+grant insert, update, delete on public.assets to authenticated;
+
+drop policy if exists "assets_public_read" on public.assets;
+create policy "assets_public_read" on public.assets
+  for select to anon, authenticated using (true);
+drop policy if exists "assets_admin_insert" on public.assets;
+create policy "assets_admin_insert" on public.assets
+  for insert to authenticated
+  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "assets_admin_update" on public.assets;
+create policy "assets_admin_update" on public.assets
+  for update to authenticated
+  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "assets_admin_delete" on public.assets;
+create policy "assets_admin_delete" on public.assets
+  for delete to authenticated
+  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('nite-assets', 'nite-assets', true, 52428800,
+  array['image/png', 'image/jpeg', 'application/octet-stream']::text[])
+on conflict (id) do update
+set name = excluded.name, public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "nite_assets_admin_insert" on storage.objects;
+create policy "nite_assets_admin_insert" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'nite-assets'
+    and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
+drop policy if exists "nite_assets_admin_select" on storage.objects;
+create policy "nite_assets_admin_select" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'nite-assets'
+    and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
+drop policy if exists "nite_assets_admin_update" on storage.objects;
+create policy "nite_assets_admin_update" on storage.objects
+  for update to authenticated using (
+    bucket_id = 'nite-assets'
+    and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  ) with check (
+    bucket_id = 'nite-assets'
+    and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
+drop policy if exists "nite_assets_admin_delete" on storage.objects;
+create policy "nite_assets_admin_delete" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'nite-assets'
+    and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
