@@ -55,3 +55,11 @@
 @media(max-width:1100px){.cosmetic-grid,.loading-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.explorer-page{padding-top:4px}.explorer-heading{align-items:flex-start;margin:5px 0 19px}.explorer-heading h1{font-size:27px}.explorer-heading p{font-size:10px;max-width:260px}.refresh-button{padding:9px;font-size:0;gap:0}.refresh-button svg{width:16px;height:16px}.explorer-toolbar{gap:9px}.explorer-search{height:39px;padding:0 10px}.result-count{font-size:9px}.cosmetic-grid,.loading-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cosmetic-art{height:155px}.cosmetic-info{padding:10px}.cosmetic-info>strong{font-size:11px}.data-footnote{flex-direction:column;gap:5px;font-size:8px}}
 @media(max-width:360px){.cosmetic-art{height:130px}.cosmetic-info{padding:8px}}
+
+/* Atributos do arsenal */
+.weapon-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:5px}
+.weapon-stats>span{min-width:0;padding:7px 4px;border:1px solid #30334c;border-radius:6px;background:#111525;display:flex;flex-direction:column;align-items:center;gap:3px}
+.weapon-stats b{font:700 11px 'Space Grotesk';color:#e4d9ff}
+.weapon-stats small{font-size:6px;letter-spacing:.5px;color:#858da8}
+.weapon-art{background:radial-gradient(ellipse at 50% 45%,#443251 0%,#1b1d32 48%,#111524 100%)}
+@media(max-width:700px){.weapon-stats{gap:3px}.weapon-stats>span{padding:6px 2px}.weapon-stats b{font-size:10px}.weapon-stats small{font-size:5px}}
