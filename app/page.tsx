@@ -859,7 +859,9 @@ export default function HomePage() {
         <div className="content">
           {active === "Assets" ? (
             <AssetsExplorer/>
-          ) : active === "Notícias" ? (\n            <NewsExplorer/>\n          ) : active === "Criadores" ? (
+          ) : active === "Notícias" ? (
+            <NewsExplorer/>
+          ) : active === "Criadores" ? (
             <CreatorsExplorer/>
           ) : active === "Estatísticas" ? (
             <StatsExplorer/>
