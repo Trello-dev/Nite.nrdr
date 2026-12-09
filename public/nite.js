@@ -15,7 +15,7 @@ document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");
 $("#menu-toggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 $("#auth-button").addEventListener("click",async()=>{if(currentUser){await supabase.auth.signOut();toast("Sessão encerrada.");await refreshAuth();renderPage(currentPage)}else{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)toast(error.message)}});
 async function refreshAuth(){const {data}=await supabase.auth.getUser();currentUser=data.user;isAdmin=currentUser?.app_metadata?.role==="admin";$("#auth-button").textContent=currentUser?(isAdmin?"Admin · Sair":"Conta · Sair"):"Entrar com Google"}
-supabase.auth.onAuthStateChange(async()=>{await refreshAuth();if(["assets","noticias","criadores"].includes(currentPage))renderPage(currentPage)});
+supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user??null;isAdmin=currentUser?.app_metadata?.role==="admin";$("#auth-button").textContent=currentUser?(isAdmin?"Admin · Sair":"Conta · Sair"):"Entrar com Google";if(["assets","noticias","criadores"].includes(currentPage))renderPage(currentPage)});
 function pageHeader(kicker,title,desc,action=""){return `<div class="explorer-heading"><div><span class="eyebrow">${kicker}</span><h1>${title}</h1><p>${desc}</p></div>${action}</div>`}
 function message(title,desc,button=""){return `<div class="api-message"><strong>${escapeHTML(title)}</strong><span>${escapeHTML(desc)}</span>${button}</div>`}
 function fmtDate(value){return value?new Date(value).toLocaleString("pt-BR"):""}
