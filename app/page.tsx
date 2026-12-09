@@ -29,11 +29,6 @@ const sections: Section[] = [
   { name: "Notícias", description: "Atualizações e publicações", icon: Newspaper, color: "blue" }
 ];
 
-const initialNews = [
-  { tag: "FORTNITE", title: "Novidades oficiais aparecerão aqui", detail: "Conecte uma fonte de notícias para preencher esta área automaticamente.", time: "DEMO" },
-  { tag: "NITE.NRDR", title: "Espaço para suas publicações", detail: "Publicações adicionadas pelo painel administrativo também serão exibidas aqui.", time: "ADMIN" }
-];
-
 type Cosmetic = {
   id: string;
   name: string;
