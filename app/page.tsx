@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Bookmark, ChevronRight,
   CircleUserRound, Crosshair, Database, Gamepad2, Home, Image, Map,
@@ -348,55 +349,141 @@ function StatsExplorer() {
 }
 
 
-type LocalAsset = {
+type AssetRecord = {
   id: string;
-  file: File;
   name: string;
-  extension: string;
-  kind: "ppl" | "image";
+  description: string;
   category: string;
-  preview: string | null;
+  file_name: string;
+  file_ext: string;
+  object_path: string;
+  content_type: string;
+  file_size: number;
+  created_at: string;
+  previewUrl: string | null;
   downloadUrl: string;
 };
 
 function AssetsExplorer() {
-  const [assets, setAssets] = useState<LocalAsset[]>([]);
+  const supabase = useMemo(() => createClient(), []);
+  const bucket = useMemo(() => supabase.storage.from("nite-assets"), [supabase]);
+  const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [category, setCategory] = useState("Todos");
   const [format, setFormat] = useState("Todos");
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("Elementos");
+  const [uploadCategory, setUploadCategory] = useState("Elementos");
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const categories = ["Fundos", "Ícones", "Elementos", "Modelos", "Outros"];
 
-  function addFiles(event: React.ChangeEvent<HTMLInputElement>) {
+  const loadAssets = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const [userResult, assetResult] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from("assets").select("*").order("created_at", { ascending: false })
+    ]);
+    const user = userResult.data.user;
+    setUserId(user?.id ?? null);
+    setIsAdmin(user?.app_metadata?.role === "admin");
+
+    if (assetResult.error) {
+      setError("Não foi possível carregar a biblioteca. Tente novamente mais tarde.");
+      setAssets([]);
+    } else {
+      const rows = (assetResult.data ?? []) as Omit<AssetRecord, "previewUrl" | "downloadUrl">[];
+      setAssets(rows.map(asset => {
+        const publicUrl = bucket.getPublicUrl(asset.object_path).data.publicUrl;
+        const isImage = ["png", "jpg", "jpeg"].includes(asset.file_ext.toLowerCase());
+        return {
+          ...asset,
+          previewUrl: isImage ? publicUrl : null,
+          downloadUrl: `${publicUrl}?download=${encodeURIComponent(asset.file_name)}`
+        };
+      }));
+    }
+    setLoading(false);
+  }, [supabase, bucket]);
+
+  useEffect(() => {
+    void loadAssets();
+  }, [loadAssets]);
+
+  async function addFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []);
-    const accepted = selected.filter(file => ["ppl", "png", "jpg", "jpeg"].includes(file.name.split(".").pop()?.toLowerCase() ?? ""));
-    const next: LocalAsset[] = accepted.map(file => {
-      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-      const url = URL.createObjectURL(file);
-      const kind = extension === "ppl" ? "ppl" : "image";
-      return {
-        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2)}`,
-        file, name: file.name, extension: extension.toUpperCase(), kind,
-        category: selectedCategory, preview: kind === "image" ? url : null, downloadUrl: url
-      };
-    });
-    setAssets(current => [...next, ...current]);
-    setNotice(next.length ? `${next.length} arquivo(s) adicionado(s) como rascunho local.` : "Selecione arquivos .ppl, .png, .jpg ou .jpeg.");
     event.target.value = "";
+    if (!isAdmin || !userId) {
+      setError("Somente a conta administradora pode adicionar arquivos.");
+      return;
+    }
+    const valid = selected.filter(file => ["ppl", "png", "jpg", "jpeg"].includes(file.name.split(".").pop()?.toLowerCase() ?? ""));
+    if (valid.length !== selected.length) setError("Alguns arquivos foram ignorados. Use apenas PPL, PNG ou JPG.");
+    else setError("");
+    if (!valid.length) return;
+
+    setUploading(true);
+    setNotice("");
+    let added = 0;
+    try {
+      for (const file of valid) {
+        if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} ultrapassa o limite de 50 MB.`);
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+        const contentType = file.type || (extension === "ppl" ? "application/octet-stream" : extension === "png" ? "image/png" : "image/jpeg");
+        const objectPath = `${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await bucket.upload(objectPath, file, { contentType, cacheControl: "3600", upsert: false });
+        if (uploadError) throw uploadError;
+
+        const { error: metadataError } = await supabase.from("assets").insert({
+          name: file.name.replace(/\.[^.]+$/, ""),
+          category: uploadCategory,
+          file_name: file.name,
+          file_ext: extension,
+          object_path: objectPath,
+          content_type: contentType,
+          file_size: file.size,
+          created_by: userId
+        });
+        if (metadataError) {
+          await bucket.remove([objectPath]);
+          throw metadataError;
+        }
+        added += 1;
+      }
+      await loadAssets();
+      setNotice(`${added} arquivo(s) publicado(s) na biblioteca.`);
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Não foi possível enviar os arquivos.");
+    } finally {
+      setUploading(false);
+    }
   }
 
-  function removeAsset(asset: LocalAsset) {
-    URL.revokeObjectURL(asset.downloadUrl);
-    setAssets(current => current.filter(item => item.id !== asset.id));
+  async function removeAsset(asset: AssetRecord) {
+    if (!isAdmin) return;
+    const { error: storageError } = await bucket.remove([asset.object_path]);
+    if (storageError) {
+      setError("Não foi possível remover o arquivo do armazenamento.");
+      return;
+    }
+    const { error: rowError } = await supabase.from("assets").delete().eq("id", asset.id);
+    if (rowError) {
+      setError("O arquivo foi removido, mas não foi possível atualizar o catálogo.");
+      return;
+    }
+    await loadAssets();
+    setNotice("Asset removido da biblioteca.");
   }
 
   const visibleAssets = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return assets.filter(asset =>
       (category === "Todos" || asset.category === category) &&
-      (format === "Todos" || (format === "PPL" ? asset.kind === "ppl" : asset.kind === "image")) &&
-      (!term || asset.name.toLocaleLowerCase("pt-BR").includes(term))
+      (format === "Todos" || (format === "PPL" ? asset.file_ext.toLowerCase() === "ppl" : asset.file_ext.toLowerCase() !== "ppl")) &&
+      (!term || asset.name.toLocaleLowerCase("pt-BR").includes(term) || asset.file_name.toLocaleLowerCase("pt-BR").includes(term))
     );
   }, [assets, category, format, search]);
 
@@ -404,7 +491,13 @@ function AssetsExplorer() {
     <section className="explorer-page assets-page">
       <div className="explorer-heading">
         <div><span className="section-kicker">NITE.NRDR / RESOURCE LIBRARY</span><h1>Biblioteca de Assets</h1><p>Projetos para o Editor de Fotos e imagens comuns em um só lugar.</p></div>
-        <label className="primary-button assets-upload"><FileUp size={16}/> Adicionar arquivos<input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles}/></label>
+        {isAdmin ? (
+          <label className="primary-button assets-upload"><FileUp size={16}/> {uploading ? "Enviando..." : "Adicionar arquivos"}
+            <input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles} disabled={uploading}/>
+          </label>
+        ) : (
+          <a className="primary-button assets-login" href="/login"><CircleUserRound size={16}/> Entrar como administrador</a>
+        )}
       </div>
 
       <div className="assets-format-strip">
@@ -412,39 +505,61 @@ function AssetsExplorer() {
         <article><div className="assets-format-icon image-icon"><FileImage size={19}/></div><div><strong>Imagens</strong><span>Pré-visualização de imagens PNG e JPG.</span></div><b>PNG / JPG</b></article>
       </div>
 
-      <div className="assets-library-head"><div><span className="section-kicker">SUA BIBLIOTECA</span><h2>Arquivos adicionados</h2></div><span className="result-count">{assets.length} {assets.length === 1 ? "arquivo" : "arquivos"}</span></div>
+      {isAdmin && <div className="assets-admin-tools">
+        <label>Categoria do envio
+          <select value={uploadCategory} onChange={e => setUploadCategory(e.target.value)}>{categories.map(item => <option key={item}>{item}</option>)}</select>
+        </label>
+        <span><strong>Modo administrador</strong> · você pode publicar e remover arquivos.</span>
+      </div>}
+      {!isAdmin && <div className="assets-access-note">
+        <strong>{userId ? "Conta conectada sem permissão administrativa" : "Biblioteca pública"}</strong>
+        <span>{userId ? "Sua conta pode visualizar e baixar, mas somente a conta administradora pode alterar os arquivos." : "Qualquer visitante pode visualizar e baixar. O envio é reservado à conta administradora."}</span>
+      </div>}
+
+      <div className="assets-library-head"><div><span className="section-kicker">BIBLIOTECA COMPARTILHADA</span><h2>Assets publicados</h2></div><span className="result-count">{assets.length} {assets.length === 1 ? "arquivo" : "arquivos"}</span></div>
       <div className="assets-toolbar">
         <label className="explorer-search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar arquivos..."/></label>
         <select value={category} onChange={e => setCategory(e.target.value)} aria-label="Filtrar categoria"><option>Todos</option>{categories.map(item => <option key={item}>{item}</option>)}</select>
         <select value={format} onChange={e => setFormat(e.target.value)} aria-label="Filtrar formato"><option>Todos</option><option>PPL</option><option>Imagens</option></select>
       </div>
-      <div className="assets-category-row">{categories.map(item => <button key={item} className={selectedCategory === item ? "asset-category active" : "asset-category"} onClick={() => setSelectedCategory(item)}>{item}</button>)}</div>
+      <div className="assets-category-row">
+        {["Todos", ...categories].map(item => <button key={item} className={category === item ? "asset-category active" : "asset-category"} onClick={() => setCategory(item)}>{item}</button>)}
+      </div>
       {notice && <div className="assets-notice"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Fechar aviso">×</button></div>}
+      {error && <div className="api-message api-error assets-error"><strong>Não foi possível concluir</strong><span>{error}</span></div>}
 
-      {visibleAssets.length === 0 ? (
+      {loading ? (
+        <div className="assets-empty"><RefreshCw size={25} className="spin"/><strong>Carregando biblioteca...</strong></div>
+      ) : visibleAssets.length === 0 ? (
         <div className="assets-empty">
           <div className="assets-empty-icon"><FolderOpen size={29}/></div>
-          <strong>{assets.length ? "Nenhum arquivo encontrado" : "Sua biblioteca está pronta para receber arquivos"}</strong>
-          <p>{assets.length ? "Tente alterar a pesquisa ou os filtros." : "Adicione arquivos .ppl, PNG ou JPG. Imagens terão prévia; arquivos PPL serão mantidos no formato original."}</p>
-          {!assets.length && <label className="primary-button assets-empty-upload"><FileUp size={15}/> Selecionar arquivos<input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles}/></label>}
+          <strong>{assets.length ? "Nenhum arquivo encontrado" : "Ainda não há assets publicados"}</strong>
+          <p>{assets.length ? "Tente alterar a pesquisa ou os filtros." : "Quando a conta administradora publicar arquivos PPL, PNG ou JPG, eles aparecerão aqui para todos os visitantes."}</p>
+          {isAdmin && <label className="primary-button assets-empty-upload"><FileUp size={15}/> Selecionar arquivos<input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles} disabled={uploading}/></label>}
         </div>
       ) : (
-        <div className="assets-grid">{visibleAssets.map(asset => (
-          <article className="asset-card" key={asset.id}>
-            <div className={asset.kind === "ppl" ? "asset-preview asset-preview-ppl" : "asset-preview"}>
-              {asset.preview ? <img src={asset.preview} alt={asset.name}/> : <div className="asset-file-symbol"><FileArchive size={34}/><strong>PPL</strong></div>}
-              <span className={asset.kind === "ppl" ? "asset-type-tag ppl-tag" : "asset-type-tag image-tag"}>{asset.extension}</span>
-            </div>
-            <div className="asset-card-info">
-              <strong title={asset.name}>{asset.name}</strong>
-              <span>{asset.category} · {(asset.file.size / 1024).toFixed(asset.file.size < 1024 * 1024 ? 1 : 0)} {asset.file.size < 1024 * 1024 ? "KB" : "MB"}</span>
-              <div className="asset-card-actions"><a href={asset.downloadUrl} download={asset.name}><Download size={14}/> Baixar original</a><button onClick={() => removeAsset(asset)} aria-label={`Remover ${asset.name}`}><Trash2 size={14}/></button></div>
-              {asset.kind === "ppl" && <small>Para usar: importe o arquivo pela aba Arquivos do Editor de Fotos.</small>}
-            </div>
-          </article>
-        ))}</div>
+        <div className="assets-grid">{visibleAssets.map(asset => {
+          const isPpl = asset.file_ext.toLowerCase() === "ppl";
+          return (
+            <article className="asset-card" key={asset.id}>
+              <div className={isPpl ? "asset-preview asset-preview-ppl" : "asset-preview"}>
+                {asset.previewUrl ? <img src={asset.previewUrl} alt={asset.name} loading="lazy"/> : <div className="asset-file-symbol"><FileArchive size={34}/><strong>PPL</strong></div>}
+                <span className={isPpl ? "asset-type-tag ppl-tag" : "asset-type-tag image-tag"}>{asset.file_ext.toUpperCase()}</span>
+              </div>
+              <div className="asset-card-info">
+                <strong title={asset.file_name}>{asset.name}</strong>
+                <span>{asset.category} · {(Number(asset.file_size) / 1024).toFixed(Number(asset.file_size) < 1024 * 1024 ? 1 : 0)} {Number(asset.file_size) < 1024 * 1024 ? "KB" : "MB"}</span>
+                <div className="asset-card-actions">
+                  <a href={asset.downloadUrl}><Download size={14}/> Baixar original</a>
+                  {isAdmin && <button onClick={() => removeAsset(asset)} aria-label={`Remover ${asset.file_name}`}><Trash2 size={14}/></button>}
+                </div>
+                {isPpl && <small>Para usar: baixe e importe pela aba Arquivos do Editor de Fotos.</small>}
+              </div>
+            </article>
+          );
+        })}</div>
       )}
-      <div className="assets-local-note"><strong>Rascunho local:</strong> nesta etapa, os arquivos adicionados ficam apenas nesta sessão do navegador. Ainda não são publicados para outros visitantes. O armazenamento compartilhado será conectado na etapa de publicação.</div>
+      <div className="assets-local-note"><strong>Biblioteca compartilhada:</strong> os arquivos são armazenados no Supabase e ficam disponíveis para todos. O controle de envio e remoção é validado pelo banco de dados.</div>
     </section>
   );
 }
