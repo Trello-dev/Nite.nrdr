@@ -8,3 +8,50 @@
 
 /* Login NITE.NRDR */
 .login-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 25%,#302451 0%,transparent 45%),#0b0d18}.login-card{width:min(100%,440px);padding:42px;border:1px solid #393052;border-radius:18px;background:linear-gradient(145deg,#171a2c,#101423);box-shadow:0 25px 90px #0007;display:flex;flex-direction:column;align-items:center;text-align:center}.login-mark{font:700 29px 'Space Grotesk';letter-spacing:1px}.login-mark span{color:#b69cff}.login-kicker{font-size:9px;letter-spacing:2.5px;color:#a58bff;margin-top:8px}.login-card h1{font:700 29px 'Space Grotesk';margin:32px 0 8px}.login-card>p{font-size:12px;line-height:1.7;color:#9299b1;margin:0 0 24px}.google-button{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:13px;border-radius:8px;border:1px solid #41465b;background:#f5f5f7;color:#20212a;font-size:12px;font-weight:700}.google-button:disabled{opacity:.65;cursor:wait}.google-g{font:700 17px Arial;color:#4285f4}.login-card .login-error{color:#ff929b;margin:12px 0 0}.login-card small{color:#737c95;font-size:9px;line-height:1.5;margin-top:20px}.login-back{font-size:10px;color:#a58bff;text-decoration:none;margin-top:24px}
+
+
+/* Catálogos conectados à Fortnite API */
+.explorer-page{padding:8px 0 25px}
+.explorer-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:8px 0 24px}
+.explorer-heading h1{font:700 clamp(27px,4vw,36px) 'Space Grotesk';letter-spacing:-1px;margin:7px 0 6px}
+.explorer-heading p{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+.refresh-button{display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #3b3456;border-radius:8px;background:#19172b;color:#c8b7ff;font-size:11px;font-weight:700;white-space:nowrap}
+.refresh-button:disabled{opacity:.65;cursor:wait}
+.explorer-toolbar{display:flex;align-items:center;gap:15px;margin-bottom:18px}
+.explorer-search{height:42px;max-width:440px;flex:1;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:#111626;color:#858da8}
+.explorer-search input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:11px}
+.explorer-search input::placeholder{color:#737c98}
+.result-count{font-size:10px;color:var(--muted);white-space:nowrap}
+.cosmetic-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.cosmetic-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,#171c2e,#111524);transition:transform .2s,border-color .2s}
+.cosmetic-card:hover{transform:translateY(-3px);border-color:#5b4a82}
+.cosmetic-art{height:190px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#343052 0%,#1b1d32 48%,#111524 100%)}
+.cosmetic-art img{width:100%;height:100%;object-fit:contain;padding:9px;filter:drop-shadow(0 9px 16px #0008)}
+.cosmetic-tag,.rarity-tag{position:absolute;left:10px;top:10px;padding:5px 8px;border:1px solid #ffffff20;border-radius:5px;background:#0b0d18c9;color:#d6c9ff;font-size:8px;font-weight:700;letter-spacing:.5px;backdrop-filter:blur(8px)}
+.rarity-tag{color:#e1d8ff}
+.rarity-legendary{color:#ffb56e;border-color:#a95c2c66}
+.rarity-epic{color:#d5a4ff;border-color:#8154b966}
+.rarity-rare{color:#81c8ff;border-color:#3b83b866}
+.rarity-uncommon{color:#83e2a8;border-color:#3b9a5d66}
+.cosmetic-info{padding:12px 13px 14px;display:grid;gap:6px}
+.cosmetic-info>strong{font-size:12px;line-height:1.4}
+.cosmetic-info>span,.cosmetic-info p{font-size:9px;line-height:1.5;color:#9299b1;margin:0}
+.cosmetic-info p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.no-art{font:700 12px 'Space Grotesk';letter-spacing:2px;color:#756b9b}
+.shop-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9ba3ba;font-size:9px}
+.shop-card-bottom b{color:#f2e8ff;font-size:12px}
+.shop-card-bottom small{font-size:8px;color:#9a8cc1;font-weight:500}
+.api-message{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 20px;border:1px dashed #3b3456;border-radius:12px;background:#121626;text-align:center}
+.api-message strong{font-size:13px}
+.api-message span{font-size:11px;color:var(--muted)}
+.api-message button{margin-top:5px;padding:8px 12px;border:1px solid #4b3b70;border-radius:7px;background:#211b3c;color:#cbbaff;font-size:10px}
+.api-error strong{color:#ff9ba5}
+.loading-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.skeleton-card{height:250px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(100deg,#151a2a 20%,#20243a 38%,#151a2a 58%);background-size:200% 100%;animation:skeleton-wave 1.4s ease infinite}
+@keyframes skeleton-wave{to{background-position:-200% 0}}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.data-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:22px;padding-top:13px;border-top:1px solid var(--line);font-size:9px;color:#737c95}
+@media(max-width:1100px){.cosmetic-grid,.loading-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.explorer-page{padding-top:4px}.explorer-heading{align-items:flex-start;margin:5px 0 19px}.explorer-heading h1{font-size:27px}.explorer-heading p{font-size:10px;max-width:260px}.refresh-button{padding:9px;font-size:0;gap:0}.refresh-button svg{width:16px;height:16px}.explorer-toolbar{gap:9px}.explorer-search{height:39px;padding:0 10px}.result-count{font-size:9px}.cosmetic-grid,.loading-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cosmetic-art{height:155px}.cosmetic-info{padding:10px}.cosmetic-info>strong{font-size:11px}.data-footnote{flex-direction:column;gap:5px;font-size:8px}}
+@media(max-width:360px){.cosmetic-art{height:130px}.cosmetic-info{padding:8px}}
