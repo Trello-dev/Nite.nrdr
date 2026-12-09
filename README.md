@@ -45,7 +45,7 @@ Saia e entre novamente para renovar as claims do token. A autorização usa `app
 
 ## Segurança
 
-- As rotas exigem sessão quando as variáveis Supabase estão configuradas.
+- A navegação e a consulta da biblioteca são públicas; as operações administrativas são protegidas por RLS.
 - As tabelas têm RLS habilitado; `assets` permite leitura pública e escrita apenas para administradores.
 - Favoritos são privados por usuário.
 - Apenas a conta com `app_metadata.role = 'admin'` pode gerenciar notícias, links de criadores e Assets.
