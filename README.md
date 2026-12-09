@@ -46,13 +46,14 @@ Saia e entre novamente para renovar as claims do token. A autorização usa `app
 ## Segurança
 
 - As rotas exigem sessão quando as variáveis Supabase estão configuradas.
-- As quatro tabelas têm RLS habilitado.
+- As tabelas têm RLS habilitado; `assets` permite leitura pública e escrita apenas para administradores.
 - Favoritos são privados por usuário.
-- Apenas a conta com `app_metadata.role = 'admin'` pode gerenciar notícias e links de criadores.
+- Apenas a conta com `app_metadata.role = 'admin'` pode gerenciar notícias, links de criadores e Assets.
+- O bucket público `nite-assets` permite download público, mas upload, substituição e exclusão exigem papel `admin`.
 - Não compartilhe arquivos `.env.local`, Client Secret do Google ou chaves secret/service_role.
 
 ## Estado do produto
 
-**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, proteção de rotas e schema inicial aplicado.
+**Já preparado:** identidade NITE.NRDR, interface responsiva, navegação desktop/mobile, cliente Supabase browser/server, fluxo OAuth Google e callback, navegação pública e biblioteca de Assets ligada ao Supabase Storage com políticas RLS.
 
-**Pendente:** habilitar credenciais do Google OAuth, promover a conta proprietária a admin, implementar painel administrativo/CRUD, conectar fontes reais de dados Fortnite e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
+**Pendente:** habilitar credenciais do Google OAuth, promover a conta proprietária a admin, implementar gerenciamento administrativo das demais áreas, conectar fontes reais de dados Fortnite e finalizar as páginas internas. A interface ainda contém conteúdo demonstrativo.
