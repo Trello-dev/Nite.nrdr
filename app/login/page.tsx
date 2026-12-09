@@ -31,8 +31,8 @@ export default function LoginPage() {
     <section className="login-card">
       <div className="login-mark">NITE<span>.NRDR</span></div>
       <span className="login-kicker">FORTNITE DATABASE</span>
-      <h1>Entre no universo.</h1>
-      <p>Faça login para acessar o NITE.NRDR. Sua conta Google será usada apenas para autenticação.</p>
+      <h1>Acesso administrativo.</h1>
+      <p>Entre com a conta Google autorizada para gerenciar a biblioteca. A navegação e os downloads públicos não exigem login.</p>
       <button className="google-button" onClick={signIn} disabled={loading}>
         <span className="google-g">G</span>{loading ? "Conectando..." : "Continuar com Google"}
       </button>
