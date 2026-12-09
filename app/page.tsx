@@ -54,22 +54,41 @@ type ShopOffer = {
   layout: string;
 };
 
-function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
-  const [items, setItems] = useState<(Cosmetic | ShopOffer)[]>([]);
+type Weapon = {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  rarity: string;
+  rarityValue: string;
+  image: string | null;
+  damage: number | null;
+  criticalDamage: number | null;
+  fireRate: number | null;
+  magazineSize: number | null;
+  reloadTime: number | null;
+};
+
+function DataExplorer({ mode }: { mode: "Armas" | "Skins" | "Loja" }) {
+  const [items, setItems] = useState<(Cosmetic | ShopOffer | Weapon)[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
   const isShop = mode === "Loja";
+  const isWeapons = mode === "Armas";
 
   async function loadData() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(isShop ? "/api/fortnite/shop" : "/api/fortnite/cosmetics", {
-        cache: "no-store"
-      });
+      const endpoint = isShop
+        ? "/api/fortnite/shop"
+        : isWeapons
+          ? "/api/fortnite/weapons"
+          : "/api/fortnite/cosmetics";
+      const response = await fetch(endpoint, { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error || "Não foi possível carregar os dados.");
       setItems(Array.isArray(payload.data) ? payload.data : []);
@@ -93,6 +112,10 @@ function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
         return [item.name, item.layout, ...item.items.map((part) => part.name)]
           .join(" ").toLocaleLowerCase("pt-BR").includes(term);
       }
+      if ("damage" in item) {
+        return [item.name, item.description, item.type, item.rarity]
+          .filter(Boolean).join(" ").toLocaleLowerCase("pt-BR").includes(term);
+      }
       return [item.name, item.description, item.type, item.rarity, item.set]
         .filter(Boolean).join(" ").toLocaleLowerCase("pt-BR").includes(term);
     });
@@ -102,11 +125,13 @@ function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
     <section className="explorer-page">
       <div className="explorer-heading">
         <div>
-          <span className="section-kicker">FORTNITE DATABASE / {isShop ? "ITEM SHOP" : "COSMÉTICOS"}</span>
-          <h1>{isShop ? "Loja de Itens" : "Cosméticos novos"}</h1>
+          <span className="section-kicker">FORTNITE DATABASE / {isShop ? "ITEM SHOP" : isWeapons ? "ARSENAL" : "COSMÉTICOS"}</span>
+          <h1>{isShop ? "Loja de Itens" : isWeapons ? "Arsenal de armas" : "Cosméticos novos"}</h1>
           <p>{isShop
             ? "Confira as ofertas disponíveis na rotação atual."
-            : "Veja os cosméticos adicionados recentemente ao Fortnite."}</p>
+            : isWeapons
+              ? "Explore as armas do Fortnite e compare seus atributos."
+              : "Veja os cosméticos adicionados recentemente ao Fortnite."}</p>
         </div>
         <button className="refresh-button" onClick={() => void loadData()} disabled={loading}>
           <RefreshCw size={15} className={loading ? "spin" : ""}/> Atualizar
@@ -117,7 +142,7 @@ function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
         <label className="explorer-search">
           <Search size={17}/>
           <input value={query} onChange={(event) => setQuery(event.target.value)}
-            placeholder={isShop ? "Pesquisar ofertas..." : "Pesquisar cosméticos..."}/>
+            placeholder={isShop ? "Pesquisar ofertas..." : isWeapons ? "Pesquisar armas..." : "Pesquisar cosméticos..."}/>
         </label>
         <span className="result-count">{loading ? "Carregando..." : `${filtered.length} resultados`}</span>
       </div>
@@ -145,6 +170,27 @@ function DataExplorer({ mode }: { mode: "Skins" | "Loja" }) {
                       {item.price !== null && <b>{item.price.toLocaleString("pt-BR")} <small>V-Bucks</small></b>}
                     </div>
                     <p>{item.items.slice(0, 3).map((part) => part.name).join(" • ")}</p>
+                  </div>
+                </article>
+              );
+            }
+            if ("damage" in item) {
+              return (
+                <article className="cosmetic-card weapon-card" key={item.id}>
+                  <div className="cosmetic-art weapon-art">
+                    {item.image ? <img src={item.image} alt={item.name} loading="lazy"/> : <div className="no-art">NITE.NRDR</div>}
+                    <span className={`rarity-tag rarity-${item.rarityValue}`}>{item.rarity}</span>
+                  </div>
+                  <div className="cosmetic-info">
+                    <strong>{item.name}</strong>
+                    <span>{item.type}</span>
+                    <div className="weapon-stats">
+                      {item.damage !== null && <span><b>{item.damage}</b><small>DANO</small></span>}
+                      {item.fireRate !== null && <span><b>{item.fireRate}</b><small>CADÊNCIA</small></span>}
+                      {item.magazineSize !== null && <span><b>{item.magazineSize}</b><small>CARREGADOR</small></span>}
+                      {item.reloadTime !== null && <span><b>{item.reloadTime}s</b><small>RELOAD</small></span>}
+                    </div>
+                    {item.description && <p>{item.description}</p>}
                   </div>
                 </article>
               );
@@ -231,7 +277,7 @@ export default function HomePage() {
         </header>
 
         <div className="content">
-          {active === "Skins" || active === "Loja" ? (
+          {active === "Armas" || active === "Skins" || active === "Loja" ? (
             <DataExplorer mode={active}/>
           ) : active === "Início" ? (
             <>
