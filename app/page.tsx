@@ -564,6 +564,155 @@ function AssetsExplorer() {
   );
 }
 
+
+type CreatorLink = {
+  id: string;
+  title: string;
+  url: string;
+  platform: string;
+  created_at: string;
+};
+
+function CreatorsExplorer() {
+  const supabase = useMemo(() => createClient(), []);
+  const [creators, setCreators] = useState<CreatorLink[]>([]);
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("");
+  const [platform, setPlatform] = useState("TikTok");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadCreators = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const [userResult, rowsResult] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from("creator_links").select("id,title,url,platform,created_at").order("created_at", { ascending: false })
+    ]);
+    setIsAdmin(userResult.data.user?.app_metadata?.role === "admin");
+    if (rowsResult.error) {
+      setError("Não foi possível carregar os criadores. Tente novamente.");
+      setCreators([]);
+    } else {
+      setCreators((rowsResult.data ?? []) as CreatorLink[]);
+    }
+    setLoading(false);
+  }, [supabase]);
+
+  useEffect(() => {
+    void loadCreators();
+  }, [loadCreators]);
+
+  async function addCreator(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isAdmin || saving) return;
+    const cleanTitle = title.trim();
+    const cleanUrl = url.trim();
+    if (!cleanTitle || !cleanUrl) return;
+    try {
+      const parsed = new URL(cleanUrl);
+      if (parsed.protocol !== "https:") throw new Error("Use um endereço HTTPS válido.");
+    } catch (validationError) {
+      setError(validationError instanceof Error ? validationError.message : "Endereço inválido.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const { error: insertError } = await supabase.from("creator_links").insert({
+      title: cleanTitle,
+      url: cleanUrl,
+      platform
+    });
+    if (insertError) {
+      setError("Não foi possível publicar o criador. Verifique sua permissão administrativa.");
+    } else {
+      setTitle("");
+      setUrl("");
+      setNotice("Criador adicionado à lista pública.");
+      await loadCreators();
+    }
+    setSaving(false);
+  }
+
+  async function removeCreator(creator: CreatorLink) {
+    if (!isAdmin || !window.confirm(`Remover "${creator.title}" da lista?`)) return;
+    setError("");
+    const { error: deleteError } = await supabase.from("creator_links").delete().eq("id", creator.id);
+    if (deleteError) {
+      setError("Não foi possível remover este criador.");
+      return;
+    }
+    setNotice("Criador removido.");
+    await loadCreators();
+  }
+
+  return (
+    <section className="explorer-page creators-page">
+      <div className="explorer-heading">
+        <div>
+          <span className="section-kicker">NITE.NRDR / COMMUNITY</span>
+          <h1>Criadores favoritos</h1>
+          <p>Canais e referências selecionados para acompanhar a comunidade Fortnite.</p>
+        </div>
+        {!isAdmin && <a className="primary-button assets-login" href="/login"><CircleUserRound size={16}/> Acesso administrativo</a>}
+      </div>
+
+      {isAdmin ? (
+        <form className="creator-admin-form" onSubmit={addCreator}>
+          <div className="creator-form-heading">
+            <div><span className="section-kicker">PAINEL ADMINISTRATIVO</span><strong>Adicionar criador</strong></div>
+            <span>Somente administrador</span>
+          </div>
+          <label>Nome do canal<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Ex.: Nome do criador" maxLength={80} required/></label>
+          <label>Link do canal<input type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://..." required/></label>
+          <label>Plataforma<select value={platform} onChange={e => setPlatform(e.target.value)}><option>TikTok</option><option>YouTube</option><option>Instagram</option><option>Twitch</option></select></label>
+          <button className="primary-button" type="submit" disabled={saving}>{saving ? "Publicando..." : "Adicionar à lista"} <ArrowUpRight size={15}/></button>
+        </form>
+      ) : (
+        <div className="assets-access-note">
+          <strong>Lista pública</strong>
+          <span>Qualquer visitante pode consultar os canais. A inclusão e remoção são reservadas à conta administradora.</span>
+        </div>
+      )}
+
+      {notice && <div className="assets-notice"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Fechar aviso">×</button></div>}
+      {error && <div className="api-message api-error"><strong>Não foi possível concluir</strong><span>{error}</span></div>}
+
+      <div className="assets-library-head">
+        <div><span className="section-kicker">SELEÇÃO NITE.NRDR</span><h2>Canais cadastrados</h2></div>
+        <span className="result-count">{creators.length} {creators.length === 1 ? "criador" : "criadores"}</span>
+      </div>
+
+      {loading ? (
+        <div className="assets-empty"><RefreshCw size={24} className="spin"/><strong>Carregando criadores...</strong></div>
+      ) : creators.length === 0 ? (
+        <div className="assets-empty">
+          <div className="assets-empty-icon"><Users size={28}/></div>
+          <strong>Nenhum criador cadastrado</strong>
+          <p>Os canais adicionados pelo administrador aparecerão aqui para todos os visitantes.</p>
+        </div>
+      ) : (
+        <div className="creator-links-grid">
+          {creators.map(creator => (
+            <article className="creator-link-card" key={creator.id}>
+              <div className="creator-link-avatar"><Video size={22}/></div>
+              <div className="creator-link-copy"><span>{creator.platform}</span><strong>{creator.title}</strong><small>{creator.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}</small></div>
+              <a href={creator.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${creator.title}`}><ArrowUpRight size={17}/></a>
+              {isAdmin && <button className="creator-remove" onClick={() => void removeCreator(creator)} aria-label={`Remover ${creator.title}`}><Trash2 size={15}/></button>}
+            </article>
+          ))}
+        </div>
+      )}
+      <div className="assets-local-note"><strong>Curadoria manual:</strong> os canais são cadastrados pela administração do NITE.NRDR. A lista é pública e não permite envios por visitantes.</div>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const [active, setActive] = useState("Início");
   const [query, setQuery] = useState("");
@@ -623,6 +772,8 @@ export default function HomePage() {
         <div className="content">
           {active === "Assets" ? (
             <AssetsExplorer/>
+          ) : active === "Criadores" ? (
+            <CreatorsExplorer/>
           ) : active === "Estatísticas" ? (
             <StatsExplorer/>
           ) : active === "Armas" || active === "Skins" || active === "Loja" ? (
