@@ -158,3 +158,24 @@ create policy "nite_assets_admin_delete" on storage.objects
     bucket_id = 'nite-assets'
     and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
   );
+
+
+-- Permissões finais de conteúdo público e administração.
+-- Visitantes recebem somente leitura; operações de escrita passam por RLS.
+revoke all privileges on table public.assets, public.creator_links, public.news_posts from anon;
+grant select on table public.assets, public.creator_links, public.news_posts to anon;
+revoke truncate, references, trigger on table public.assets, public.creator_links, public.news_posts from authenticated;
+grant select, insert, update, delete on table public.assets, public.creator_links, public.news_posts to authenticated;
+
+drop policy if exists "creator_links_read" on public.creator_links;
+drop policy if exists "creator_links_public_read" on public.creator_links;
+create policy "creator_links_public_read" on public.creator_links
+  for select to anon, authenticated using (true);
+
+drop policy if exists "news_read_published_or_admin" on public.news_posts;
+create policy "news_read_published_or_admin" on public.news_posts
+  for select to anon, authenticated
+  using (
+    published = true
+    or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
