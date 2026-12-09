@@ -27,13 +27,14 @@ Abra `http://localhost:3000`.
 
 O schema inicial já foi aplicado ao projeto Supabase conectado e verificado: `profiles`, `news_posts`, `creator_links` e `user_favorites` existem no schema `public`. O arquivo `supabase/schema.sql` documenta as tabelas, permissões e políticas RLS.
 
-## Login Google ainda precisa de configuração manual
+## Estado do login Google
 
-1. No Supabase Dashboard, abra Authentication → Sign In / Providers → Google e habilite o provedor.
-2. Crie as credenciais OAuth no Google Cloud Console e informe o Client ID e Client Secret no Supabase. Não coloque o Client Secret no código.
-3. Em Authentication → URL Configuration, configure `http://localhost:3000` como Site URL e adicione `http://localhost:3000/auth/callback` em Redirect URLs. Na publicação, inclua também o domínio real.
-4. Faça login pela primeira vez com a conta que será administradora.
-5. Em Authentication → Users, copie o UUID dessa conta e atribua o papel de admin usando o SQL abaixo no SQL Editor. Substitua o UUID.
+O provedor Google e as credenciais OAuth já foram configurados manualmente no Supabase. A URL local `http://localhost:3000/**` também foi adicionada às Redirect URLs. Ainda falta adicionar o endereço de preview do Codeflow, testar o primeiro login e promover a conta proprietária a administradora.
+
+Depois que o primeiro login funcionar:
+
+1. Em Authentication → Users, copie o UUID da conta que será administradora.
+2. Atribua o papel de admin usando o SQL abaixo no SQL Editor. Substitua o UUID.
 
 ```sql
 update auth.users
