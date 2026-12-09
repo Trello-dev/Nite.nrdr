@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de arquivos · NITE.NRDR</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:24px;background:#0b0d18;color:#f1eff8;font:16px system-ui,sans-serif}.panel{max-width:520px;margin:8vh auto;padding:24px;border:1px solid #393052;border-radius:14px;background:#14192a}h1{font-size:22px}p{color:#aab1c5;line-height:1.5}input{display:block;width:100%;margin:20px 0;padding:14px;border:1px solid #66558f;border-radius:8px;background:#0e1322;color:white}#result{margin-top:18px;padding:14px;border-radius:8px;background:#0e1322;white-space:pre-wrap;overflow-wrap:anywhere}.hint{font-size:13px;color:#9299b1}
+</style>
+</head>
+<body>
+<main class="panel">
+<h1>Teste do seletor de arquivos</h1>
+<p>Esta página serve apenas para verificar se o Chrome consegue devolver um arquivo escolhido no Android. Nenhum arquivo será enviado ou armazenado.</p>
+<label for="file-test">Escolha um PNG ou JPG:</label>
+<input id="file-test" type="file" accept="image/png,image/jpeg">
+<div id="result" role="status" aria-live="polite">Aguardando seleção. Nenhum arquivo recebido.</div>
+<p class="hint">Depois de escolher, o nome, o tamanho e o tipo do arquivo devem aparecer aqui.</p>
+</main>
+<script>
+const input=document.getElementById("file-test");
+const result=document.getElementById("result");
+function report(){
+ const files=input.files;
+ if(!files||files.length===0){result.textContent="O evento foi recebido, mas o navegador não retornou nenhum arquivo. files.length = 0.";return}
+ const f=files[0];
+ result.textContent="SUCESSO: o navegador retornou o arquivo.\nNome: "+f.name+"\nTamanho: "+f.size+" bytes\nTipo: "+(f.type||"(não informado)")+"\nTotal: "+files.length;
+}
+input.addEventListener("change",report);
+input.addEventListener("input",report);
+</script>
+</body>
+</html>
