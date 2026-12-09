@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0d18">
+  <meta name="description" content="NITE.NRDR, central de informações, cosméticos, armas e notícias de Fortnite.">
+  <title>NITE.NRDR | Fortnite Database</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/nite.css">
+  <script type="module" src="/nite.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#inicio" aria-label="NITE.NRDR início"><span class="brand-mark">N</span><span><b>NITE.NRDR</b><small>FORTNITE DATABASE</small></span></a>
+      <div class="nav-label">MENU PRINCIPAL</div>
+      <nav id="main-nav" class="main-nav">
+        <button class="nav-item active" data-page="inicio"><span>⌂</span> Início</button>
+        <button class="nav-item" data-page="armas"><span>⌖</span> Armas</button>
+        <button class="nav-item" data-page="skins"><span>◈</span> Skins</button>
+        <button class="nav-item" data-page="loja"><span>▣</span> Loja</button>
+        <button class="nav-item" data-page="estatisticas"><span>⌁</span> Estatísticas</button>
+        <button class="nav-item" data-page="assets"><span>▧</span> Assets</button>
+        <button class="nav-item" data-page="lorebook"><span>▤</span> Lorebook</button>
+        <button class="nav-item" data-page="mapa"><span>⌖</span> Mapa</button>
+        <button class="nav-item" data-page="perfis"><span>♙</span> Perfis</button>
+        <button class="nav-item" data-page="criadores"><span>▷</span> Criadores</button>
+        <button class="nav-item" data-page="noticias"><span>▣</span> Notícias</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> SISTEMA ONLINE <small>v1.0 HTML</small></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb"><span>NITE.NRDR</span><b>/</b><strong id="page-label">Início</strong></div>
+        <div class="top-actions"><span class="live-pill"><i></i> FORTNITE DATABASE</span><button class="user-button" id="auth-button">Entrar com Google</button></div>
+      </header>
+      <div id="page-content" class="page-content">
+        <section class="welcome-panel"><span class="eyebrow">FORTNITE DATABASE / CENTRAL</span><h1>O universo Fortnite,<br><em>em um só lugar.</em></h1><p>Explore informações, acompanhe novidades e encontre recursos para sua jornada.</p><div class="welcome-actions"><button class="primary-button" data-go="noticias">Ver notícias <b>↗</b></button><button class="secondary-button" data-go="skins">Explorar cosméticos</button></div><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-symbol">N</div></section>
+        <div class="section-heading"><div><span class="eyebrow">EXPLORE</span><h2>Central de recursos</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card violet" data-go="armas"><span>⌖</span><b>Armas</b><small>Arsenal e equipamentos</small></button>
+          <button class="quick-card pink" data-go="skins"><span>◈</span><b>Skins</b><small>Cosméticos recentes</small></button>
+          <button class="quick-card gold" data-go="loja"><span>▣</span><b>Loja</b><small>Ofertas atuais</small></button>
+          <button class="quick-card blue" data-go="estatisticas"><span>⌁</span><b>Estatísticas</b><small>Consulte jogadores</small></button>
+          <button class="quick-card green" data-go="assets"><span>▧</span><b>Assets</b><small>Biblioteca de recursos</small></button>
+          <button class="quick-card coral" data-go="criadores"><span>▷</span><b>Criadores</b><small>Canais da comunidade</small></button>
+        </div>
+        <div class="home-columns"><section class="home-panel"><div class="section-heading"><div><span class="eyebrow">ATUALIZAÇÕES</span><h2>Últimas notícias</h2></div><button class="text-button" data-go="noticias">Ver todas ↗</button></div><div id="home-news" class="home-news"><div class="loading-line"></div></div></section><section class="home-panel"><span class="eyebrow">NITE.NRDR</span><h2>Informação sem perder o drop.</h2><p class="muted">Uma central independente para consultar dados e acompanhar conteúdos de Fortnite.</p><button class="secondary-button" data-go="assets">Abrir biblioteca ↗</button></section></div>
+      </div>
+      <footer class="site-footer"><span>NITE.NRDR</span><span>Projeto independente. Não afiliado à Epic Games.</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
