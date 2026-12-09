@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Bookmark, ChevronRight,
   CircleUserRound, Crosshair, Database, Gamepad2, Home, Image, Map,
-  Search, Shirt, ShoppingBag, Sparkles, Users, Video, RefreshCw
+  Search, Shirt, ShoppingBag, Sparkles, Users, Video, RefreshCw,
+  FileUp, FileImage, FileArchive, Download, Trash2, FolderOpen
 } from "lucide-react";
 
 type Section = {
@@ -346,6 +347,108 @@ function StatsExplorer() {
   );
 }
 
+
+type LocalAsset = {
+  id: string;
+  file: File;
+  name: string;
+  extension: string;
+  kind: "ppl" | "image";
+  category: string;
+  preview: string | null;
+  downloadUrl: string;
+};
+
+function AssetsExplorer() {
+  const [assets, setAssets] = useState<LocalAsset[]>([]);
+  const [category, setCategory] = useState("Todos");
+  const [format, setFormat] = useState("Todos");
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Elementos");
+  const [notice, setNotice] = useState("");
+  const categories = ["Fundos", "Ícones", "Elementos", "Modelos", "Outros"];
+
+  function addFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files ?? []);
+    const accepted = selected.filter(file => ["ppl", "png", "jpg", "jpeg"].includes(file.name.split(".").pop()?.toLowerCase() ?? ""));
+    const next: LocalAsset[] = accepted.map(file => {
+      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const url = URL.createObjectURL(file);
+      const kind = extension === "ppl" ? "ppl" : "image";
+      return {
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2)}`,
+        file, name: file.name, extension: extension.toUpperCase(), kind,
+        category: selectedCategory, preview: kind === "image" ? url : null, downloadUrl: url
+      };
+    });
+    setAssets(current => [...next, ...current]);
+    setNotice(next.length ? `${next.length} arquivo(s) adicionado(s) como rascunho local.` : "Selecione arquivos .ppl, .png, .jpg ou .jpeg.");
+    event.target.value = "";
+  }
+
+  function removeAsset(asset: LocalAsset) {
+    URL.revokeObjectURL(asset.downloadUrl);
+    setAssets(current => current.filter(item => item.id !== asset.id));
+  }
+
+  const visibleAssets = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    return assets.filter(asset =>
+      (category === "Todos" || asset.category === category) &&
+      (format === "Todos" || (format === "PPL" ? asset.kind === "ppl" : asset.kind === "image")) &&
+      (!term || asset.name.toLocaleLowerCase("pt-BR").includes(term))
+    );
+  }, [assets, category, format, search]);
+
+  return (
+    <section className="explorer-page assets-page">
+      <div className="explorer-heading">
+        <div><span className="section-kicker">NITE.NRDR / RESOURCE LIBRARY</span><h1>Biblioteca de Assets</h1><p>Projetos para o Editor de Fotos e imagens comuns em um só lugar.</p></div>
+        <label className="primary-button assets-upload"><FileUp size={16}/> Adicionar arquivos<input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles}/></label>
+      </div>
+
+      <div className="assets-format-strip">
+        <article><div className="assets-format-icon ppl-icon"><FileArchive size={19}/></div><div><strong>Projetos PPL</strong><span>Arquivos originais para importar no Editor de Fotos.</span></div><b>.PPL</b></article>
+        <article><div className="assets-format-icon image-icon"><FileImage size={19}/></div><div><strong>Imagens</strong><span>Pré-visualização de imagens PNG e JPG.</span></div><b>PNG / JPG</b></article>
+      </div>
+
+      <div className="assets-library-head"><div><span className="section-kicker">SUA BIBLIOTECA</span><h2>Arquivos adicionados</h2></div><span className="result-count">{assets.length} {assets.length === 1 ? "arquivo" : "arquivos"}</span></div>
+      <div className="assets-toolbar">
+        <label className="explorer-search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar arquivos..."/></label>
+        <select value={category} onChange={e => setCategory(e.target.value)} aria-label="Filtrar categoria"><option>Todos</option>{categories.map(item => <option key={item}>{item}</option>)}</select>
+        <select value={format} onChange={e => setFormat(e.target.value)} aria-label="Filtrar formato"><option>Todos</option><option>PPL</option><option>Imagens</option></select>
+      </div>
+      <div className="assets-category-row">{categories.map(item => <button key={item} className={selectedCategory === item ? "asset-category active" : "asset-category"} onClick={() => setSelectedCategory(item)}>{item}</button>)}</div>
+      {notice && <div className="assets-notice"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Fechar aviso">×</button></div>}
+
+      {visibleAssets.length === 0 ? (
+        <div className="assets-empty">
+          <div className="assets-empty-icon"><FolderOpen size={29}/></div>
+          <strong>{assets.length ? "Nenhum arquivo encontrado" : "Sua biblioteca está pronta para receber arquivos"}</strong>
+          <p>{assets.length ? "Tente alterar a pesquisa ou os filtros." : "Adicione arquivos .ppl, PNG ou JPG. Imagens terão prévia; arquivos PPL serão mantidos no formato original."}</p>
+          {!assets.length && <label className="primary-button assets-empty-upload"><FileUp size={15}/> Selecionar arquivos<input type="file" accept=".ppl,.png,.jpg,.jpeg,image/png,image/jpeg" multiple onChange={addFiles}/></label>}
+        </div>
+      ) : (
+        <div className="assets-grid">{visibleAssets.map(asset => (
+          <article className="asset-card" key={asset.id}>
+            <div className={asset.kind === "ppl" ? "asset-preview asset-preview-ppl" : "asset-preview"}>
+              {asset.preview ? <img src={asset.preview} alt={asset.name}/> : <div className="asset-file-symbol"><FileArchive size={34}/><strong>PPL</strong></div>}
+              <span className={asset.kind === "ppl" ? "asset-type-tag ppl-tag" : "asset-type-tag image-tag"}>{asset.extension}</span>
+            </div>
+            <div className="asset-card-info">
+              <strong title={asset.name}>{asset.name}</strong>
+              <span>{asset.category} · {(asset.file.size / 1024).toFixed(asset.file.size < 1024 * 1024 ? 1 : 0)} {asset.file.size < 1024 * 1024 ? "KB" : "MB"}</span>
+              <div className="asset-card-actions"><a href={asset.downloadUrl} download={asset.name}><Download size={14}/> Baixar original</a><button onClick={() => removeAsset(asset)} aria-label={`Remover ${asset.name}`}><Trash2 size={14}/></button></div>
+              {asset.kind === "ppl" && <small>Para usar: importe o arquivo pela aba Arquivos do Editor de Fotos.</small>}
+            </div>
+          </article>
+        ))}</div>
+      )}
+      <div className="assets-local-note"><strong>Rascunho local:</strong> nesta etapa, os arquivos adicionados ficam apenas nesta sessão do navegador. Ainda não são publicados para outros visitantes. O armazenamento compartilhado será conectado na etapa de publicação.</div>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const [active, setActive] = useState("Início");
   const [query, setQuery] = useState("");
@@ -403,7 +506,9 @@ export default function HomePage() {
         </header>
 
         <div className="content">
-          {active === "Estatísticas" ? (
+          {active === "Assets" ? (
+            <AssetsExplorer/>
+          ) : active === "Estatísticas" ? (
             <StatsExplorer/>
           ) : active === "Armas" || active === "Skins" || active === "Loja" ? (
             <DataExplorer mode={active}/>
