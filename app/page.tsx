@@ -766,7 +766,7 @@ export default function HomePage() {
             </button>
           </div>
           {showNotifications && <div className="popover"><strong>Notificações</strong><p>As atualizações importantes aparecerão aqui.</p></div>}
-          {showProfile && <div className="popover profile-pop"><strong>Sessão de demonstração</strong><p>O login Google será conectado na próxima etapa.</p></div>}
+          {showProfile && <div className="popover profile-pop"><strong>Acesso administrativo</strong><p>Entre com a conta Google autorizada para gerenciar conteúdos e Assets.</p><a href="/login" className="text-button">Entrar com Google <ArrowUpRight size={14}/></a></div>}
         </header>
 
         <div className="content">
