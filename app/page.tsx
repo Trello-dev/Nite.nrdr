@@ -220,6 +220,132 @@ function DataExplorer({ mode }: { mode: "Armas" | "Skins" | "Loja" }) {
   );
 }
 
+
+type PlayerStats = {
+  account: { id?: string; name?: string };
+  stats?: {
+    all?: {
+      overall?: Record<string, number | null>;
+      solo?: Record<string, number | null>;
+      duo?: Record<string, number | null>;
+      squad?: Record<string, number | null>;
+    };
+  };
+  battlePass?: { level?: number; progress?: number };
+};
+
+function StatsExplorer() {
+  const [player, setPlayer] = useState("");
+  const [accountType, setAccountType] = useState("epic");
+  const [timeWindow, setTimeWindow] = useState("lifetime");
+  const [data, setData] = useState<PlayerStats | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function searchPlayer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!player.trim()) return;
+    setLoading(true);
+    setError("");
+    setData(null);
+    try {
+      const params = new URLSearchParams({
+        name: player.trim(),
+        accountType,
+        timeWindow
+      });
+      const response = await fetch(`/api/fortnite/stats?${params.toString()}`, { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error || "Não foi possível consultar este jogador.");
+      setData(payload.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro inesperado ao consultar o jogador.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const overall = data?.stats?.all?.overall ?? {};
+  const metrics = [
+    { key: "wins", label: "Vitórias", format: (v: number) => v.toLocaleString("pt-BR") },
+    { key: "winRate", label: "Taxa de vitória", format: (v: number) => `${v.toFixed(1)}%` },
+    { key: "kills", label: "Eliminações", format: (v: number) => v.toLocaleString("pt-BR") },
+    { key: "kd", label: "K/D", format: (v: number) => v.toFixed(2) },
+    { key: "matches", label: "Partidas", format: (v: number) => v.toLocaleString("pt-BR") },
+    { key: "minutesPlayed", label: "Minutos jogados", format: (v: number) => v.toLocaleString("pt-BR") },
+    { key: "score", label: "Pontuação", format: (v: number) => v.toLocaleString("pt-BR") },
+    { key: "killsPerMatch", label: "Eliminações/partida", format: (v: number) => v.toFixed(2) }
+  ];
+
+  return (
+    <section className="explorer-page stats-page">
+      <div className="explorer-heading">
+        <div>
+          <span className="section-kicker">FORTNITE DATABASE / PLAYER TRACKER</span>
+          <h1>Estatísticas de jogadores</h1>
+          <p>Consulte o desempenho de uma conta no Battle Royale.</p>
+        </div>
+      </div>
+      <form className="stats-form" onSubmit={searchPlayer}>
+        <label className="stats-name">
+          <span>Nome de usuário</span>
+          <input value={player} onChange={e => setPlayer(e.target.value)} placeholder="Digite o nome Epic do jogador" required />
+        </label>
+        <label className="stats-select">
+          <span>Plataforma</span>
+          <select value={accountType} onChange={e => setAccountType(e.target.value)}>
+            <option value="epic">Epic Games</option>
+            <option value="psn">PlayStation</option>
+            <option value="xbl">Xbox</option>
+          </select>
+        </label>
+        <label className="stats-select">
+          <span>Período</span>
+          <select value={timeWindow} onChange={e => setTimeWindow(e.target.value)}>
+            <option value="lifetime">Carreira</option>
+            <option value="season">Temporada atual</option>
+          </select>
+        </label>
+        <button className="primary-button stats-submit" type="submit" disabled={loading}>
+          {loading ? "Consultando..." : "Consultar jogador"} <Search size={15}/>
+        </button>
+      </form>
+
+      {error && <div className="api-message api-error stats-feedback"><strong>Consulta não concluída</strong><span>{error}</span></div>}
+      {!data && !loading && !error && (
+        <div className="api-message stats-empty">
+          <Activity size={27}/>
+          <strong>Pronto para consultar</strong>
+          <span>Digite o nome de uma conta pública para visualizar as estatísticas disponíveis.</span>
+        </div>
+      )}
+      {loading && <div className="api-message"><RefreshCw size={22} className="spin"/><strong>Buscando estatísticas...</strong></div>}
+      {data && (
+        <div className="stats-result">
+          <div className="stats-player-head">
+            <div className="stats-avatar"><Gamepad2 size={25}/></div>
+            <div><span className="section-kicker">JOGADOR ENCONTRADO</span><h2>{data.account?.name || player}</h2><p>{timeWindow === "season" ? "Temporada atual" : "Estatísticas da carreira"} · {accountType.toUpperCase()}</p></div>
+            {data.battlePass?.level != null && <div className="battlepass-level"><small>NÍVEL</small><strong>{data.battlePass.level}</strong></div>}
+          </div>
+          <div className="stats-metric-grid">
+            {metrics.map(metric => {
+              const value = overall[metric.key];
+              return <article className="stats-metric" key={metric.key}><span>{metric.label}</span><strong>{typeof value === "number" ? metric.format(value) : "—"}</strong></article>;
+            })}
+          </div>
+          <div className="stats-mode-grid">
+            {(["solo", "duo", "squad"] as const).map(mode => {
+              const values = data.stats?.all?.[mode] ?? {};
+              return <article className="stats-mode" key={mode}><span>{mode === "solo" ? "SOLO" : mode === "duo" ? "DUPLAS" : "ESQUADRÕES"}</span><strong>{typeof values.wins === "number" ? values.wins.toLocaleString("pt-BR") : "—"}</strong><small>Vitórias</small><p>{typeof values.matches === "number" ? values.matches.toLocaleString("pt-BR") : "—"} partidas</p></article>;
+            })}
+          </div>
+        </div>
+      )}
+      <div className="data-footnote"><span>Dados fornecidos pela Fortnite-API.com. Algumas contas podem não ter estatísticas públicas.</span></div>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const [active, setActive] = useState("Início");
   const [query, setQuery] = useState("");
@@ -277,7 +403,9 @@ export default function HomePage() {
         </header>
 
         <div className="content">
-          {active === "Armas" || active === "Skins" || active === "Loja" ? (
+          {active === "Estatísticas" ? (
+            <StatsExplorer/>
+          ) : active === "Armas" || active === "Skins" || active === "Loja" ? (
             <DataExplorer mode={active}/>
           ) : active === "Início" ? (
             <>
