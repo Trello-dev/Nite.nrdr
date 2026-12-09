@@ -63,3 +63,34 @@
 .weapon-stats small{font-size:6px;letter-spacing:.5px;color:#858da8}
 .weapon-art{background:radial-gradient(ellipse at 50% 45%,#443251 0%,#1b1d32 48%,#111524 100%)}
 @media(max-width:700px){.weapon-stats{gap:3px}.weapon-stats>span{padding:6px 2px}.weapon-stats b{font-size:10px}.weapon-stats small{font-size:5px}}
+
+
+/* Estatísticas de jogadores */
+.stats-form{display:grid;grid-template-columns:minmax(180px,1.6fr) minmax(130px,.8fr) minmax(130px,.8fr) auto;align-items:end;gap:11px;padding:17px;border:1px solid var(--line);border-radius:11px;background:#111625;margin-bottom:18px}
+.stats-form label{display:grid;gap:7px;min-width:0}
+.stats-form label>span{font-size:9px;color:#9299b1;font-weight:700;letter-spacing:.5px}
+.stats-form input,.stats-form select{width:100%;height:40px;padding:0 11px;border:1px solid #30364d;border-radius:7px;background:#0e1322;color:#f3f2fa;font-size:11px;outline:none}
+.stats-form input:focus,.stats-form select:focus{border-color:#8f75df}
+.stats-submit{height:40px;justify-content:center;white-space:nowrap}
+.stats-submit:disabled{opacity:.65;cursor:wait}
+.stats-empty{min-height:190px;color:#a58bff}
+.stats-result{display:grid;gap:13px}
+.stats-player-head{display:flex;align-items:center;gap:14px;padding:19px;border:1px solid #383052;border-radius:11px;background:linear-gradient(110deg,#211a39,#151b2c)}
+.stats-avatar{width:49px;height:49px;display:grid;place-items:center;border-radius:12px;background:#a58bff20;color:#c2aaff}
+.stats-player-head h2{font:700 21px 'Space Grotesk';margin:4px 0}
+.stats-player-head p{font-size:9px;color:#9ca3b8;margin:0}
+.battlepass-level{margin-left:auto;display:grid;gap:2px;text-align:center;padding:8px 15px;border:1px solid #5c4a86;border-radius:8px;background:#a58bff12}
+.battlepass-level small{font-size:7px;color:#b9a7eb;letter-spacing:1px}
+.battlepass-level strong{font:700 22px 'Space Grotesk'}
+.stats-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats-metric{padding:16px;border:1px solid var(--line);border-radius:9px;background:linear-gradient(145deg,#171c2e,#111524);display:grid;gap:9px}
+.stats-metric span{font-size:9px;color:#9299b1}
+.stats-metric strong{font:700 22px 'Space Grotesk';color:#e2d8ff}
+.stats-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats-mode{padding:16px;border:1px solid var(--line);border-radius:9px;background:#111625;display:grid;gap:5px}
+.stats-mode>span{font-size:8px;letter-spacing:1.2px;color:#a58bff;font-weight:700}
+.stats-mode>strong{font:700 25px 'Space Grotesk'}
+.stats-mode small,.stats-mode p{font-size:9px;color:#9299b1;margin:0}
+.stats-feedback{margin-bottom:16px}
+@media(max-width:900px){.stats-form{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.stats-form{grid-template-columns:1fr;padding:13px}.stats-form input,.stats-form select{height:42px}.stats-submit{width:100%}.stats-player-head{padding:14px}.stats-player-head h2{font-size:17px}.stats-metric{padding:12px}.stats-metric strong{font-size:19px}.stats-mode-grid{gap:7px}.stats-mode{padding:11px 8px}.stats-mode>strong{font-size:20px}.stats-mode>span{font-size:7px}}
