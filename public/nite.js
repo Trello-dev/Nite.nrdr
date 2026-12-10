@@ -11,7 +11,7 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2800)}
 function setActive(page){currentPage=page;$("#page-label").textContent=pageNames[page]||"Início";document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#sidebar").classList.remove("open")}
 function navigate(page){if(!pageNames[page])page="inicio";setActive(page);renderPage(page);window.scrollTo({top:0,behavior:"smooth"})}
-document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");const go=e.target.closest("[data-go]");if(nav)navigate(nav.dataset.page);if(go)navigate(go.dataset.go)});
+document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");const go=e.target.closest("[data-go]");if(nav?.dataset.page==="assets"||go?.dataset.go==="assets"){window.location.href="/assets";return}if(nav)navigate(nav.dataset.page);if(go)navigate(go.dataset.go)});
 $("#menu-toggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 $("#auth-button").addEventListener("click",async()=>{if(currentUser){await supabase.auth.signOut();toast("Sessão encerrada.");await refreshAuth();renderPage(currentPage)}else{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)toast(error.message)}});
 async function refreshAuth(){const {data}=await supabase.auth.getUser();currentUser=data.user;isAdmin=currentUser?.app_metadata?.role==="admin";$("#auth-button").textContent=currentUser?(isAdmin?"Admin · Sair":"Conta · Sair"):"Entrar com Google"}
