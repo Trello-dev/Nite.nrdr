@@ -27,14 +27,12 @@ function formatSize(bytes: number) {
 }
 
 export default function AssetsPage() {
-  const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [filterCategory, setFilterCategory] = useState("Todos");
   const [filterFormat, setFilterFormat] = useState("Todos");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("Selecione arquivos para começar.");
+  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadingAssets, setLoadingAssets] = useState(true);
 
@@ -56,17 +54,11 @@ export default function AssetsPage() {
     let alive = true;
     supabase.auth.getUser().then(({ data }) => {
       if (!alive) return;
-      const current = data.user;
-      setUser(current);
-      setIsAdmin(current?.app_metadata?.role === "admin");
-      setAuthReady(true);
+      setIsAdmin(data.user?.app_metadata?.role === "admin");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
-      const current = session?.user ?? null;
-      setUser(current);
-      setIsAdmin(current?.app_metadata?.role === "admin");
-      setAuthReady(true);
+      setIsAdmin(session?.user?.app_metadata?.role === "admin");
     });
     refreshAssets();
     return () => {
@@ -113,7 +105,7 @@ export default function AssetsPage() {
         <div className="eyebrow">FORTNITE DATABASE / RESOURCE LIBRARY</div>
         <div className="heading-row">
           <div><h1>Biblioteca de Assets</h1><p>Arquivos compartilhados para criação de conteúdo.</p></div>
-          <span className="version-pill">UPLOAD INDEPENDENTE</span>
+          <span className="version-pill">BIBLIOTECA</span>
         </div>
 
         <div className="format-grid">
@@ -133,6 +125,7 @@ export default function AssetsPage() {
             <select value={filterCategory} onChange={(event) => setFilterCategory(event.target.value)} aria-label="Filtrar por categoria"><option>Todos</option><option>Fundos</option><option>Ícones</option><option>Elementos</option><option>Modelos</option><option>Outros</option></select>
             <select value={filterFormat} onChange={(event) => setFilterFormat(event.target.value)} aria-label="Filtrar por formato"><option>Todos</option><option>PNG</option><option>JPG</option><option>JPEG</option><option>PPL</option></select>
           </div>
+          {status && <div className="status-line" role="status">{status}</div>}
           {loadingAssets ? <div className="empty">Carregando biblioteca...</div> : visibleAssets.length === 0 ? <div className="empty">Nenhum asset encontrado. Os arquivos adicionados aparecerão aqui.</div> : (
             <div className="asset-grid">{visibleAssets.map((asset) => {
               const url = supabase.storage.from("nite-assets").getPublicUrl(asset.object_path).data.publicUrl;
