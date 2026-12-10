@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, type User } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -21,16 +21,9 @@ type Asset = {
   created_at: string;
 };
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "ppl"];
-
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-}
-
-function safeName(name: string) {
-  return name.replace(/\\.[^.]+$/, "");
 }
 
 export default function AssetsPage() {
@@ -38,15 +31,12 @@ export default function AssetsPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [assets, setAssets] = useState<Asset[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
-  const [category, setCategory] = useState("Elementos");
   const [filterCategory, setFilterCategory] = useState("Todos");
   const [filterFormat, setFilterFormat] = useState("Todos");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Selecione arquivos para começar.");
   const [busy, setBusy] = useState(false);
   const [loadingAssets, setLoadingAssets] = useState(true);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const refreshAssets = useCallback(async () => {
     setLoadingAssets(true);
@@ -93,81 +83,6 @@ export default function AssetsPage() {
     return matchesCategory && matchesFormat && haystack.includes(search.toLocaleLowerCase("pt-BR"));
   }), [assets, filterCategory, filterFormat, search]);
 
-  function chooseFiles(event: React.ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.currentTarget.files || []);
-    setFiles(selected);
-    setStatus(selected.length
-      ? `${selected.length} arquivo(s) selecionado(s). Confira a lista antes de enviar.`
-      : "Nenhum arquivo selecionado.");
-  }
-
-  async function uploadFiles() {
-    if (!isAdmin || !user) {
-      setStatus("Entre com a conta administradora para enviar arquivos.");
-      return;
-    }
-    if (!files.length) {
-      setStatus("Escolha pelo menos um arquivo antes de enviar.");
-      return;
-    }
-    for (const file of files) {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "";
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setStatus(`Formato não permitido: ${file.name}. Use PNG, JPG, JPEG ou PPL.`);
-        return;
-      }
-      if (file.size > MAX_FILE_SIZE) {
-        setStatus(`${file.name} ultrapassa o limite de 50 MB.`);
-        return;
-      }
-    }
-
-    setBusy(true);
-    let uploaded = 0;
-    try {
-      for (const file of files) {
-        const ext = file.name.split(".").pop()!.toLowerCase();
-        const objectPath = `${crypto.randomUUID()}.${ext}`;
-        const contentType = ext === "ppl"
-          ? "application/octet-stream"
-          : file.type || (ext === "png" ? "image/png" : "image/jpeg");
-
-        setStatus(`Enviando ${uploaded + 1} de ${files.length}: ${file.name}`);
-        const { error: uploadError } = await supabase.storage
-          .from("nite-assets")
-          .upload(objectPath, file, { contentType, cacheControl: "3600", upsert: false });
-        if (uploadError) throw new Error(uploadError.message);
-
-        const { error: insertError } = await supabase.from("assets").insert({
-          name: safeName(file.name),
-          description: "",
-          category,
-          file_name: file.name,
-          file_ext: ext,
-          object_path: objectPath,
-          content_type: contentType,
-          file_size: file.size,
-          created_by: user.id
-        });
-
-        if (insertError) {
-          await supabase.storage.from("nite-assets").remove([objectPath]);
-          throw new Error(insertError.message);
-        }
-        uploaded += 1;
-      }
-      setStatus(`Concluído! ${uploaded} arquivo(s) adicionado(s) à biblioteca.`);
-      setFiles([]);
-      if (inputRef.current) inputRef.current.value = "";
-      await refreshAssets();
-    } catch (error) {
-      setStatus(`O envio parou após ${uploaded} arquivo(s). ${error instanceof Error ? error.message : "Erro desconhecido."}`);
-      await refreshAssets();
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function deleteAsset(asset: Asset) {
     if (!isAdmin || !window.confirm(`Excluir "${asset.file_name}" da biblioteca?`)) return;
     setBusy(true);
@@ -185,14 +100,6 @@ export default function AssetsPage() {
     }
     await refreshAssets();
     setBusy(false);
-  }
-
-  async function signIn() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.href }
-    });
-    if (error) setStatus("Não foi possível iniciar o login: " + error.message);
   }
 
   return (
@@ -215,33 +122,8 @@ export default function AssetsPage() {
         </div>
 
         <section className="upload-panel">
-          <div className="panel-title"><div><span className="eyebrow">PAINEL ADMINISTRATIVO</span><h2>Adicionar recursos</h2></div><span className={isAdmin ? "role admin" : "role"}>{!authReady ? "Verificando conta..." : isAdmin ? "ADMIN" : "ACESSO RESTRITO"}</span></div>
-          {!authReady ? <p className="muted">Verificando sua sessão...</p> : !isAdmin ? (
-            <div className="restricted"><p>{user ? "Esta conta não possui permissão administrativa." : "Entre com a conta administradora para adicionar arquivos."}</p>{!user && <button onClick={signIn} className="primary">Entrar com Google</button>}</div>
-          ) : (
-            <>
-              <label className="field-label" htmlFor="asset-category">Categoria dos arquivos</label>
-              <select id="asset-category" value={category} onChange={(event) => setCategory(event.target.value)} disabled={busy}>
-                <option>Fundos</option><option>Ícones</option><option>Elementos</option><option>Modelos</option><option>Outros</option>
-              </select>
-
-              <label className="field-label file-label" htmlFor="asset-file-input">Arquivos para enviar</label>
-              <input
-                ref={inputRef}
-                id="asset-file-input"
-                className="native-file-input"
-                type="file"
-                multiple
-                disabled={busy}
-                onChange={chooseFiles}
-                onClick={() => setStatus("Seletor de arquivos aberto. Selecione um arquivo para continuar.")}
-              />
-              <p className="hint">Formatos: PNG, JPG, JPEG e PPL. Limite de 50 MB por arquivo.</p>
-              {files.length > 0 && <div className="selected-list">{files.map((file, index) => <div key={`${file.name}-${index}`}><span>{file.name}</span><small>{formatSize(file.size)}</small></div>)}</div>}
-              <button className="primary upload-button" onClick={uploadFiles} disabled={busy || files.length === 0}>{busy ? "Enviando..." : `Enviar ${files.length ? files.length + " arquivo(s)" : "arquivos"}`}</button>
-            </>
-          )}
-          <div className="status-line" role="status" aria-live="polite">{busy && <span className="spinner" />} {status}</div>
+          <div className="panel-title"><div><span className="eyebrow">BIBLIOTECA DE RECURSOS</span><h2>Novos arquivos</h2></div><span className="role">GERENCIADO PELA EQUIPE</span></div>
+          <p className="muted">Os novos assets são adicionados pela equipe NITE.NRDR. Consulte e baixe os arquivos disponíveis na biblioteca abaixo.</p>
         </section>
 
         <section className="library-panel">
