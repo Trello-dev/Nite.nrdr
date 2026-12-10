@@ -234,7 +234,6 @@ export default function AssetsPage() {
                 multiple
                 disabled={busy}
                 onChange={chooseFiles}
-                onInput={chooseFiles}
                 onClick={() => setStatus("Seletor de arquivos aberto. Selecione um arquivo para continuar.")}
               />
               <p className="hint">Formatos: PNG, JPG, JPEG e PPL. Limite de 50 MB por arquivo.</p>
