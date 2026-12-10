@@ -232,9 +232,10 @@ export default function AssetsPage() {
                 className="native-file-input"
                 type="file"
                 multiple
-                accept=".png,.jpg,.jpeg,.ppl,image/png,image/jpeg"
                 disabled={busy}
                 onChange={chooseFiles}
+                onInput={chooseFiles}
+                onClick={() => setStatus("Seletor de arquivos aberto. Selecione um arquivo para continuar.")}
               />
               <p className="hint">Formatos: PNG, JPG, JPEG e PPL. Limite de 50 MB por arquivo.</p>
               {files.length > 0 && <div className="selected-list">{files.map((file, index) => <div key={`${file.name}-${index}`}><span>{file.name}</span><small>{formatSize(file.size)}</small></div>)}</div>}
